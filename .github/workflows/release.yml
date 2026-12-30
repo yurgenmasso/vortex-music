@@ -1,0 +1,208 @@
+name: Release Vortex Music (.exe & .apk)
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Tag de release (ej: v1.0.0). Si se deja vacío se genera uno automático.'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  build-android:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Ensure core submodule is populated
+        run: |
+          if [ ! -f "core/common/build.gradle.kts" ]; then
+            rm -rf core
+            git clone --depth 1 https://github.com/maxrave-dev/core.git core
+          fi
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: 21
+          distribution: temurin
+          cache: gradle
+
+      - name: Configure FOSS build
+        run: |
+          echo "" >> gradle.properties
+          echo "isFullBuild=false" >> gradle.properties
+
+      - name: Build Android Release APK
+        run: |
+          chmod +x gradlew
+          ./gradlew :androidApp:assembleRelease --no-daemon
+
+      - name: Sign Universal Release APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.BASE_64_SIGNING_KEY }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          mkdir -p dist-android
+          RAW_APK=$(find androidApp/build/outputs/apk/release -name "*universal*.apk" | head -n 1)
+          if [ -z "$RAW_APK" ]; then
+            RAW_APK=$(find androidApp/build/outputs/apk/release -name "*.apk" | head -n 1)
+          fi
+          echo "Found APK: $RAW_APK"
+
+          BUILD_TOOLS=$(ls -d "${ANDROID_HOME}/build-tools/"* | sort -V | tail -n 1)
+          ZIPALIGN="${BUILD_TOOLS}/zipalign"
+          APKSIGNER="${BUILD_TOOLS}/apksigner"
+
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > vortex-release.jks
+            KS_PASS="$KEYSTORE_PASSWORD"
+            K_ALIAS="$KEY_ALIAS"
+            K_PASS="$KEY_PASSWORD"
+          else
+            keytool -genkeypair -v \
+              -keystore vortex-release.jks \
+              -storepass vortexmusic \
+              -keypass vortexmusic \
+              -alias vortex \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Vortex Music, OU=OpenSource, O=Vortex Music, L=Unknown, ST=Unknown, C=US"
+            KS_PASS="vortexmusic"
+            K_ALIAS="vortex"
+            K_PASS="vortexmusic"
+          fi
+
+          "$ZIPALIGN" -f -p 4 "$RAW_APK" aligned.apk
+          "$APKSIGNER" sign \
+            --ks vortex-release.jks \
+            --ks-pass "pass:${KS_PASS}" \
+            --ks-key-alias "$K_ALIAS" \
+            --key-pass "pass:${K_PASS}" \
+            --out dist-android/VortexMusic-android-universal.apk \
+            aligned.apk
+          "$APKSIGNER" verify dist-android/VortexMusic-android-universal.apk
+
+      - name: Upload Android APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: vortex-music-android
+          path: dist-android/*.apk
+          if-no-files-found: error
+
+  build-windows:
+    name: Build Windows Installer (.exe)
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Ensure core submodule is populated
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "core/common/build.gradle.kts")) {
+            Remove-Item -Recurse -Force core -ErrorAction SilentlyContinue
+            git clone --depth 1 https://github.com/maxrave-dev/core.git core
+          }
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: 21
+          distribution: temurin
+          cache: gradle
+
+      - name: Configure FOSS build
+        shell: pwsh
+        run: |
+          Add-Content -Path gradle.properties -Value "`nisFullBuild=false"
+
+      - name: Cache mpv-natives
+        uses: actions/cache@v4
+        with:
+          path: mpv-natives
+          key: mpv-natives-win-${{ hashFiles('composeApp/build.gradle.kts') }}
+
+      - name: Stage libmpv Windows natives
+        shell: pwsh
+        run: .\gradlew.bat :composeApp:mpvSetupAll --no-daemon
+
+      - name: Generate aboutLibraries definitions
+        shell: pwsh
+        run: .\gradlew.bat exportLibraryDefinitions --no-daemon
+
+      - name: Package Windows .exe installer
+        shell: pwsh
+        run: .\gradlew.bat :desktopApp:packageExe --no-configuration-cache --no-daemon
+
+      - name: Collect Windows installer
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist-windows | Out-Null
+          $exe = Get-ChildItem -Path desktopApp\build\compose\binaries\main\exe -Filter "*.exe" -Recurse | Select-Object -First 1
+          if (-not $exe) {
+            throw "No .exe installer found in desktopApp/build/compose/binaries/main/exe"
+          }
+          Copy-Item $exe.FullName -Destination "dist-windows/VortexMusic-windows-x64.exe"
+
+      - name: Upload Windows .exe artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: vortex-music-windows
+          path: dist-windows/*.exe
+          if-no-files-found: error
+
+  publish-release:
+    name: Publish GitHub Release
+    needs: [build-android, build-windows]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download Android artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: vortex-music-android
+          path: release-assets
+
+      - name: Download Windows artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: vortex-music-windows
+          path: release-assets
+
+      - name: Determine release tag
+        id: tag
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
+            TAG="${GITHUB_REF#refs/tags/}"
+          elif [ -n "${{ github.event.inputs.release_tag }}" ]; then
+            TAG="${{ github.event.inputs.release_tag }}"
+          else
+            TAG="v1.0.0-${GITHUB_SHA::7}"
+          fi
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.tag.outputs.tag }}
+          name: Vortex Music ${{ steps.tag.outputs.tag }}
+          generate_release_notes: true
+          files: |
+            release-assets/*.apk
+            release-assets/*.exe

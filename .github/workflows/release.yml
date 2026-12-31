@@ -141,11 +141,11 @@ jobs:
 
       - name: Stage libmpv Windows natives
         shell: pwsh
-        run: .\gradlew.bat :composeApp:mpvSetupAll --no-daemon
+        run: .\gradlew.bat :composeApp:mpvSetupAll --no-configuration-cache --no-daemon
 
       - name: Generate aboutLibraries definitions
         shell: pwsh
-        run: .\gradlew.bat exportLibraryDefinitions --no-daemon
+        run: .\gradlew.bat exportLibraryDefinitions --no-configuration-cache --no-daemon
 
       - name: Package Windows .exe installer
         shell: pwsh

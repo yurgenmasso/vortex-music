@@ -116,6 +116,9 @@ import com.maxrave.simpmusic.expect.isOnUnmeteredNetwork
 import com.maxrave.simpmusic.expect.ui.toByteArray
 import com.maxrave.simpmusic.getPlatform
 import com.maxrave.simpmusic.ui.component.agent.AGENT_PET_KEY
+import com.maxrave.simpmusic.ui.screen.home.modes.VORTEX_VIEW_MODE_KEY
+import com.maxrave.simpmusic.ui.screen.home.modes.VortexViewMode
+import com.maxrave.simpmusic.ui.screen.home.modes.toVortexViewMode
 import com.maxrave.simpmusic.ui.screen.onboarding.VORTEX_FAVORITE_ARTISTS_KEY
 import com.maxrave.simpmusic.ui.screen.onboarding.VORTEX_FAVORITE_GENRES_KEY
 import com.maxrave.simpmusic.ui.screen.onboarding.VORTEX_ONBOARDING_DONE_KEY
@@ -2547,6 +2550,15 @@ class SharedViewModel(
 
     fun getVortexTheme(): Flow<VortexTheme> =
         dataStoreManager.getString(VORTEX_THEME_KEY).map { it.toVortexTheme() }
+
+    fun getVortexViewMode(): Flow<VortexViewMode> =
+        dataStoreManager.getString(VORTEX_VIEW_MODE_KEY).map { it.toVortexViewMode() }
+
+    fun setVortexViewMode(mode: VortexViewMode) {
+        viewModelScope.launch {
+            dataStoreManager.putString(VORTEX_VIEW_MODE_KEY, mode.id)
+        }
+    }
 
     fun getOnboardingDone(): Flow<Boolean?> =
         dataStoreManager.getString(VORTEX_ONBOARDING_DONE_KEY).map { it == "true" }

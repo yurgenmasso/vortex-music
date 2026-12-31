@@ -157,7 +157,7 @@ import simpmusic.composeapp.generated.resources.search_in_your_library
 import simpmusic.composeapp.generated.resources.your_library
 import kotlin.reflect.KClass
 
-private val SidebarExpandedWidth = 280.dp
+private val SidebarExpandedWidth = 244.dp
 private val SidebarCollapsedWidth = 72.dp
 
 /**

@@ -1779,11 +1779,12 @@
         <item quantity="one">You skipped %1$d song</item>
         <item quantity="other">You skipped %1$d songs</item>
     </plurals>
-    <string name="vortex_theme_selector_title">Visual theme</string>
-    <string name="vortex_theme_dark">Dark (Black)</string>
-    <string name="vortex_theme_light">White (Light)</string>
+    <string name="vortex_theme_selector_title">Appearance</string>
+    <string name="vortex_theme_dark">Dark</string>
+    <string name="vortex_theme_light">Light</string>
     <string name="vortex_theme_blue">Blue</string>
-    <string name="vortex_theme_fuchsia">Fuchsia</string>
+    <string name="vortex_theme_green">Green</string>
+    <string name="vortex_theme_neutral">Neutral</string>
     <string name="audiobooks">Audiobooks</string>
     <string name="audiobooks_coming_soon">Coming soon</string>
     <string name="audiobooks_coming_soon_subtitle">Soon you\'ll be able to explore and listen to your favorite audiobooks right inside Vortex Music.</string>
@@ -1838,4 +1839,27 @@
     <string name="music_preferences_title">Music preferences</string>
     <string name="music_preferences_subtitle">Edit your favorite genres and artists</string>
     <string name="personalized_for_you">Picked for your taste</string>
+    <string name="switch_view">Switch view</string>
+    <string name="appearance">Appearance</string>
+    <string name="switch_layout_title">Change layout</string>
+    <string name="switch_appearance_title">Change appearance</string>
+    <string name="view_mode_mosaic">MOSAIC</string>
+    <string name="view_mode_mosaic_desc">Visual library in clean grids</string>
+    <string name="view_mode_flow">FLOW</string>
+    <string name="view_mode_flow_desc">Editorial exploration in rows</string>
+    <string name="view_mode_deck">DECK</string>
+    <string name="view_mode_deck_desc">Organized personal collection</string>
+    <string name="mosaic_genres_section">Genres</string>
+    <string name="mosaic_collections_section">Explore collections</string>
+    <string name="flow_new_releases">New releases</string>
+    <string name="flow_genres">Music genres</string>
+    <string name="flow_artists">Featured artists</string>
+    <string name="flow_playlists">Playlists</string>
+    <string name="flow_discoveries">Music discoveries</string>
+    <string name="deck_your_collection">Your collection</string>
+    <string name="deck_offline_downloads">Offline downloads</string>
+    <string name="deck_all_filter">All</string>
+    <string name="deck_songs_section">Songs</string>
+    <string name="deck_load_more">Load more</string>
+    <string name="deck_empty_collection">No items saved in this section yet</string>
 </resources>

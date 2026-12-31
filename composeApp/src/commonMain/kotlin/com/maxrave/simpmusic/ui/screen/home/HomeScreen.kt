@@ -111,6 +111,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.intl.Locale
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -196,6 +197,13 @@ import com.maxrave.simpmusic.ui.navigation.destination.list.ArtistDestination
 import com.maxrave.simpmusic.ui.navigation.destination.list.PodcastDestination
 import com.maxrave.simpmusic.ui.navigation.destination.list.PlaylistDestination
 import com.maxrave.simpmusic.ui.navigation.destination.login.LoginDestination
+import com.maxrave.simpmusic.ui.screen.home.modes.DeckHomeView
+import com.maxrave.simpmusic.ui.screen.home.modes.FlowHomeView
+import com.maxrave.simpmusic.ui.screen.home.modes.LocalVortexViewMode
+import com.maxrave.simpmusic.ui.screen.home.modes.MosaicHomeView
+import com.maxrave.simpmusic.ui.screen.home.modes.VortexHeaderModeAndThemeButtons
+import com.maxrave.simpmusic.ui.screen.home.modes.VortexViewMode
+import com.maxrave.simpmusic.ui.navigation.destination.search.SearchDestination
 import com.maxrave.simpmusic.ui.screen.library.LibraryDynamicPlaylistType
 import com.maxrave.simpmusic.ui.theme.ArtworkShape
 import com.maxrave.simpmusic.ui.theme.LocalLiquidGlassEnabled
@@ -439,6 +447,18 @@ fun HomeScreen(
     // Derived, so scrolling recomposes only when the page reaches or leaves its very top.
     val atTop by remember {
         derivedStateOf { scrollState.firstVisibleItemIndex == 0 && scrollState.firstVisibleItemScrollOffset == 0 }
+    }
+    var modeAtTop by remember { mutableStateOf(true) }
+    val currentViewMode = LocalVortexViewMode.current
+    val currentVortexTheme = LocalVortexTheme.current
+    var longClickTrack by remember { mutableStateOf<Track?>(null) }
+    var showModeContentSheet by remember { mutableStateOf(false) }
+    if (showModeContentSheet) {
+        NowPlayingBottomSheet(
+            onDismiss = { showModeContentSheet = false },
+            song = longClickTrack?.toSongEntity(),
+            navController = navController,
+        )
     }
     val hazeState =
         rememberHazeState()
@@ -707,9 +727,12 @@ fun HomeScreen(
                 )
             },
         ) {
-            Crossfade(targetState = loading && !offlineOnly, label = "Home loading") { loading ->
-                if (!loading) {
-                    if (homeData.isEmpty() || offlineOnly) {
+            Crossfade(
+                targetState = loading && !offlineOnly && currentViewMode != VortexViewMode.DECK,
+                label = "Home loading",
+            ) { isLoading ->
+                if (!isLoading) {
+                    if ((homeData.isEmpty() || offlineOnly) && currentViewMode != VortexViewMode.DECK) {
                         OfflineErrorState(
                             offlineOnly = offlineOnly,
                             onRetry = if (offlineOnly) viewModel::turnOffOfflineOnly else onRefresh,
@@ -723,298 +746,78 @@ fun HomeScreen(
                         )
                         return@Crossfade
                     }
-                    LazyColumn(
-                        state = scrollState,
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        itemsIndexed(homeShelves, key = { _, item ->
-                            item.hashCode().toString() + (mainHomeThumbnail ?: "nothumb")
-                        }) { index, item ->
-                            Box {
-                                if (index == 0) {
-                                    Box(
-                                        modifier =
-                                            Modifier
-                                                // matchParentSize, not height(300.dp): 300 is the
-                                                // height of this shelf ON A PHONE. On a desktop
-                                                // window the first item is taller, the gradient
-                                                // stopped mid-item and everything below it fell
-                                                // back to the flat background — a hard colour seam
-                                                // straight across Home. Sized by the item, the
-                                                // bottom scrim always lands on the item's edge.
-                                                .matchParentSize()
-                                                // The glow used to reach down past the old app bar and
-                                                // the Welcome back row, both gone with the Spotify
-                                                // header. It keeps that reach by running on below the
-                                                // first item instead of making the item taller; what
-                                                // runs over is the scrim's tail, already faded out.
-                                                .layout { measurable, constraints ->
-                                                    val height = constraints.maxHeight + HomeGlowOverflow.roundToPx()
-                                                    val placeable =
-                                                        measurable.measure(constraints.copy(minHeight = height, maxHeight = height))
-                                                    layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(0, 0) }
-                                                }.angledGradientBackground(listOf(animatedColor, pageBackground), 25f),
-                                    ) {
-                                        if (headerImage != null && !headerImageFailed) {
-                                            AsyncImage(
-                                                model =
-                                                    ImageRequest
-                                                        .Builder(LocalPlatformContext.current)
-                                                        .data(headerImage)
-                                                        .crossfade(550)
-                                                        .build(),
-                                                contentDescription = null,
-                                                contentScale = ContentScale.Crop,
-                                                onError = { headerImageFailed = true },
-                                                modifier = Modifier.fillMaxSize(),
-                                            )
-                                            // Always over the image, which can be very bright: a layer of the
-                                            // page's own colour tones it down in either theme and fades it
-                                            // into the page along the tint's own 25° line, not in a flat
-                                            // band at the bottom.
-                                            Box(
-                                                Modifier
-                                                    .fillMaxSize()
-                                                    .angledGradientBackground(listOf(pageBackground.copy(alpha = 0.6f), pageBackground), 25f),
-                                            )
-                                        }
-                                        Box(
-                                            modifier =
-                                                Modifier
-                                                    .fillMaxWidth()
-                                                    // A share of the glow, not a fixed 180dp: on a glow
-                                                    // ~560dp tall, 180dp made a long flat field that
-                                                    // dropped off in one short step.
-                                                    .fillMaxHeight(0.6f)
-                                                    .align(Alignment.BottomCenter)
-                                                    .background(artworkScrimBrush(pageBackground)),
-                                        )
+                    val headerTopDp = with(LocalDensity.current) { topAppBarHeightPx.toDp() }
+                    when (currentViewMode) {
+                        VortexViewMode.MOSAIC -> {
+                            MosaicHomeView(
+                                topPadding = headerTopDp,
+                                homeShelves = homeShelves,
+                                newRelease = newRelease,
+                                mood = moodMomentAndGenre,
+                                personalizedPicks = personalizedPicks,
+                                homeViewModel = viewModel,
+                                navController = navController,
+                                onPlayPersonalized = { song, title -> viewModel.playPersonalizedSong(song, title) },
+                                onContentLongClick = { content ->
+                                    longClickTrack = content.toTrack()
+                                    showModeContentSheet = true
+                                },
+                                onOpenGenreFallback = { navController.navigate(SearchDestination) },
+                                onLoadMore = {
+                                    if (homeListState == ListState.IDLE) {
+                                        viewModel.getContinueHomeItem(continuation)
                                     }
-                                }
-                                Column(
-                                    modifier =
-                                        Modifier
-                                            .padding(horizontal = 15.dp),
-                                ) {
-                                    if (index == 0) {
-                                        // The header's own height plus 8dp, so the first section does not
-                                        // sit right under the chips.
-                                        Spacer(
-                                            Modifier.height(
-                                                with(LocalDensity.current) { topAppBarHeightPx.toDp() } + 8.dp,
-                                            ),
-                                        )
-                                        if (personalizedPicks.isNotEmpty()) {
-                                            val shelfTitle = stringResource(Res.string.personalized_for_you)
-                                            Column(
-                                                modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
-                                                verticalArrangement = Arrangement.spacedBy(10.dp),
-                                            ) {
-                                                Text(
-                                                    text = shelfTitle,
-                                                    style = typo().titleLarge,
-                                                    color = MaterialTheme.colorScheme.onBackground,
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis,
-                                                )
-                                                LazyRow(
-                                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                                ) {
-                                                    items(personalizedPicks, key = { "vp_${it.videoId}" }) { song ->
-                                                        Column(
-                                                            modifier =
-                                                                Modifier
-                                                                    .width(136.dp)
-                                                                    .clip(RoundedCornerShape(10.dp))
-                                                                    .clickable {
-                                                                        viewModel.playPersonalizedSong(song, shelfTitle)
-                                                                    },
-                                                            verticalArrangement = Arrangement.spacedBy(6.dp),
-                                                        ) {
-                                                            AsyncImage(
-                                                                model =
-                                                                    ImageRequest
-                                                                        .Builder(LocalPlatformContext.current)
-                                                                        .data(song.thumbnails?.lastOrNull()?.url)
-                                                                        .crossfade(true)
-                                                                        .build(),
-                                                                contentDescription = song.title,
-                                                                contentScale = ContentScale.Crop,
-                                                                modifier =
-                                                                    Modifier
-                                                                        .size(136.dp)
-                                                                        .clip(ArtworkShape),
-                                                            )
-                                                            Text(
-                                                                text = song.title.orEmpty(),
-                                                                style = typo().bodyMedium,
-                                                                color = MaterialTheme.colorScheme.onBackground,
-                                                                maxLines = 1,
-                                                                overflow = TextOverflow.Ellipsis,
-                                                            )
-                                                            Text(
-                                                                text = song.artists?.map { it.name }?.connectArtists().orEmpty(),
-                                                                style = typo().bodySmall,
-                                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                                maxLines = 1,
-                                                                overflow = TextOverflow.Ellipsis,
-                                                            )
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                    // Android drops the 8dp over each section's title: the list's own 8dp
-                                    // spacing already separates it from the shelf above.
-                                    if (getPlatform() != Platform.Android) Spacer(modifier = Modifier.height(8.dp))
-                                    val rows = item.songRows()
-                                    if (rows != null) {
-                                        SongRowsShelf(
-                                            homeItem = item,
-                                            rows = rows,
-                                            navController = navController,
-                                            viewModel = viewModel,
-                                        )
-                                    } else if (item.isSongCardShelf()) {
-                                        HomeDiscoverSection(
-                                            data = item,
-                                            navController = navController,
-                                            homeViewModel = viewModel,
-                                        )
-                                    } else {
-                                        HomeItem(
-                                            navController = navController,
-                                            data = item,
-                                        )
-                                    }
-                                }
-                            }
+                                },
+                                onScrolling = { isTop ->
+                                    modeAtTop = isTop
+                                    onScrolling(isTop)
+                                },
+                            )
                         }
-                        item {
-                            AnimatedVisibility(
-                                homeListState == ListState.PAGINATING,
-                                enter = expandVertically() + expandVertically(),
-                                exit = fadeOut() + shrinkVertically(),
-                            ) {
-                                CenterLoadingBox(
-                                    modifier =
-                                        Modifier
-                                            .fillMaxWidth()
-                                            .height(200.dp),
-                                )
-                            }
+
+                        VortexViewMode.FLOW -> {
+                            FlowHomeView(
+                                topPadding = headerTopDp,
+                                homeShelves = homeShelves,
+                                newRelease = newRelease,
+                                mood = moodMomentAndGenre,
+                                personalizedPicks = personalizedPicks,
+                                homeViewModel = viewModel,
+                                navController = navController,
+                                onPlayPersonalized = { song, title -> viewModel.playPersonalizedSong(song, title) },
+                                onContentLongClick = { content ->
+                                    longClickTrack = content.toTrack()
+                                    showModeContentSheet = true
+                                },
+                                onOpenGenreFallback = { navController.navigate(SearchDestination) },
+                                onScrolling = { isTop ->
+                                    modeAtTop = isTop
+                                    onScrolling(isTop)
+                                },
+                            )
                         }
-                        if (homeListState == ListState.PAGINATION_EXHAUST) {
-                            items(newRelease, key = { it.hashCode() }) {
-                                AnimatedVisibility(
-                                    visible = newRelease.isNotEmpty(),
-                                ) {
-                                    Box(
-                                        modifier =
-                                            Modifier
-                                                .padding(horizontal = 15.dp),
-                                    ) {
-                                        HomeItem(
-                                            navController = navController,
-                                            data = it,
-                                        )
-                                    }
-                                }
-                            }
-                            item {
-                                AnimatedVisibility(
-                                    visible = moodMomentAndGenre != null,
-                                ) {
-                                    Box(
-                                        modifier =
-                                            Modifier
-                                                .padding(horizontal = 15.dp),
-                                    ) {
-                                        moodMomentAndGenre?.let {
-                                            MoodMomentAndGenre(
-                                                mood = it,
-                                                navController = navController,
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                            item {
-                                Column(
-                                    Modifier
-                                        .padding(vertical = 10.dp)
-                                        .padding(horizontal = 15.dp),
-                                    verticalArrangement = Arrangement.SpaceBetween,
-                                ) {
-                                    ChartTitle()
-                                    Spacer(modifier = Modifier.height(5.dp))
-                                    Crossfade(targetState = regionChart) {
-                                        if (it != null) {
-                                            DropdownButton(
-                                                items = CHART_SUPPORTED_COUNTRY.itemsData.toList(),
-                                                defaultSelected =
-                                                    CHART_SUPPORTED_COUNTRY.itemsData.getOrNull(
-                                                        CHART_SUPPORTED_COUNTRY.items.indexOf(it),
-                                                    )
-                                                        ?: CHART_SUPPORTED_COUNTRY.itemsData[1],
-                                            ) {
-                                                viewModel.exploreChart(
-                                                    CHART_SUPPORTED_COUNTRY.items[
-                                                        CHART_SUPPORTED_COUNTRY.itemsData.indexOf(
-                                                            it,
-                                                        ),
-                                                    ],
-                                                )
-                                            }
-                                        }
-                                    }
-                                    Spacer(modifier = Modifier.height(5.dp))
-                                    Crossfade(
-                                        targetState = chartLoading,
-                                        label = "Chart",
-                                    ) { loading ->
-                                        if (!loading) {
-                                            chart?.let {
-                                                ChartData(
-                                                    chart = it,
-                                                    navController = navController,
-                                                )
-                                            }
-                                        } else {
-                                            CenterLoadingBox(
-                                                modifier =
-                                                    Modifier
-                                                        .fillMaxWidth()
-                                                        .height(400.dp),
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                        item {
-                            EndOfPage()
+
+                        VortexViewMode.DECK -> {
+                            DeckHomeView(
+                                topPadding = headerTopDp,
+                                mood = moodMomentAndGenre,
+                                navController = navController,
+                                onOpenGenreFallback = { navController.navigate(SearchDestination) },
+                                onScrolling = { isTop ->
+                                    modeAtTop = isTop
+                                    onScrolling(isTop)
+                                },
+                            )
                         }
                     }
-                    VerticalScrollBar(
-                        scrollState = scrollState,
-                        modifier =
-                            Modifier.padding(
-                                top = with(LocalDensity.current) { topAppBarHeightPx.toDp() },
-                                bottom = DesktopMiniPlayerClearance,
-                            ),
-                    )
                 } else {
                     CenterLoadingBox(Modifier.fillMaxSize())
                 }
             }
         }
-        // Spotify's header: the avatar, the chips and Create on one row, with no app bar. At the
-        // top of the page it sits straight on the artwork glow; once the page scrolls under it, the blurred
-        // bar fades in behind it.
+        // Vortex header: avatar, mode/mood chips, compact layout+palette buttons, and create/settings.
         AnimatedContent(
-            targetState = atTop,
+            targetState = modeAtTop,
             transitionSpec = {
                 fadeIn(tween(300)).togetherWith(fadeOut(tween(300)))
             },
@@ -1053,11 +856,22 @@ fun HomeScreen(
                 val chipTailFade by animateFloatAsState(if (chipRowState.canScrollForward) 1f else 0f)
                 // Notifications moved into the avatar menu, Listen Together into the Create sheet.
                 val createActions: @Composable () -> Unit = {
-                    CreateActions(
-                        backdrop = chipBackdrop,
-                        navController = navController,
-                        onSettings = { navController.navigate(SettingsDestination) },
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        VortexHeaderModeAndThemeButtons(
+                            currentMode = currentViewMode,
+                            currentTheme = currentVortexTheme,
+                            onSelectMode = { sharedViewModel.setVortexViewMode(it) },
+                            onSelectTheme = { sharedViewModel.setVortexTheme(it) },
+                        )
+                        CreateActions(
+                            backdrop = chipBackdrop,
+                            navController = navController,
+                            onSettings = { navController.navigate(SettingsDestination) },
+                        )
+                    }
                 }
                 Row(
                     modifier =

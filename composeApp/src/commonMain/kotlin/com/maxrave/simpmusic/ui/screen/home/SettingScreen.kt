@@ -188,6 +188,8 @@ import com.maxrave.simpmusic.ui.component.settingGroupBackground
 import com.maxrave.simpmusic.ui.component.SettingItem
 import com.maxrave.simpmusic.ui.component.LiquidGlassLook
 import com.maxrave.simpmusic.ui.component.summary
+import com.maxrave.simpmusic.ui.screen.home.modes.LocalVortexViewMode
+import com.maxrave.simpmusic.ui.screen.home.modes.VortexViewModeSelector
 import com.maxrave.simpmusic.ui.screen.onboarding.MusicTasteOnboardingScreen
 import com.maxrave.simpmusic.ui.theme.TextSize
 import com.maxrave.simpmusic.ui.theme.VortexTheme
@@ -833,6 +835,7 @@ fun SettingScreen(
     val animatedLyricsBackground by viewModel.animatedLyricsBackground.collectAsStateWithLifecycle()
     val lyricsBackgroundPulse by viewModel.lyricsBackgroundPulse.collectAsStateWithLifecycle()
     val vortexTheme by sharedViewModel.getVortexTheme().collectAsStateWithLifecycle(VortexTheme.DARK)
+    val vortexViewMode = LocalVortexViewMode.current
     val savedFavoriteGenres by sharedViewModel.getFavoriteGenres().collectAsStateWithLifecycle(emptyList())
     val savedFavoriteArtists by sharedViewModel.getFavoriteArtists().collectAsStateWithLifecycle(emptyList())
     var showMusicPreferencesDialog by rememberSaveable { mutableStateOf(false) }
@@ -1061,6 +1064,10 @@ fun SettingScreen(
                         )
                     }
                     SettingGroup(title = stringResource(Res.string.user_interface)) {
+                        VortexViewModeSelector(
+                            selectedMode = vortexViewMode,
+                            onSelectMode = { sharedViewModel.setVortexViewMode(it) },
+                        )
                         VortexThemeSelector(
                             selectedTheme = vortexTheme,
                             onSelectTheme = { sharedViewModel.setVortexTheme(it) },

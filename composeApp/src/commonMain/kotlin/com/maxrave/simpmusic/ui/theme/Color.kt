@@ -27,15 +27,15 @@ import androidx.compose.ui.graphics.Color
 // ===== Brand =====
 
 /**
- * Brand seed color (Vortex Music cyan).
+ * Brand seed color (Vortex Music sober slate-teal).
  */
-val seed = Color(0xFF29E3E3)
+val seed = Color(0xFF5FA8C4)
 
 val overlay = Color(0x32242424)
 val blackMoreOverlay = Color(0x8f242424)
 
 // ===== Desktop shell =====
-val desktopWindowDark = Color(0xFF070910)
+val desktopWindowDark = Color(0xFF0D0F14)
 val desktopWindowLight = Color(0xFFFFFFFF)
 val desktopPanelDark: Color
     @Composable @ReadOnlyComposable

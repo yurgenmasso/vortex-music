@@ -150,7 +150,7 @@ fun AppTheme(
         () -> Unit,
 ) {
     val isDark = vortexTheme.isDark
-    val isAmoled = vortexTheme == VortexTheme.DARK
+    val isAmoled = false
     val colorScheme = vortexTheme.toColorScheme()
     // Immersive screens stay dark even at light theme (see [ForceDarkContent]).
     val forcedDarkScheme =

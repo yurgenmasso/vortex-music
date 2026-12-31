@@ -29,7 +29,6 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -39,19 +38,21 @@ import org.jetbrains.compose.resources.stringResource
 import simpmusic.composeapp.generated.resources.Res
 import simpmusic.composeapp.generated.resources.vortex_theme_blue
 import simpmusic.composeapp.generated.resources.vortex_theme_dark
-import simpmusic.composeapp.generated.resources.vortex_theme_fuchsia
+import simpmusic.composeapp.generated.resources.vortex_theme_green
 import simpmusic.composeapp.generated.resources.vortex_theme_light
+import simpmusic.composeapp.generated.resources.vortex_theme_neutral
 import simpmusic.composeapp.generated.resources.vortex_theme_selector_title
 
 /** DataStore preference key for the active Vortex Music visual theme. */
 const val VORTEX_THEME_KEY = "vortex_theme_mode"
 
 /**
- * The 4 visual themes supported by Vortex Music:
- * 1. [DARK]    — Deep black/navy background with cyan & violet accents from the Vortex logo.
- * 2. [LIGHT]   — Clean white background with dark text and blue/violet accents.
- * 3. [BLUE]    — Deep electric blue palette with high contrast.
- * 4. [FUCHSIA] — Vibrant yet readable fuchsia/magenta palette.
+ * The 5 sober, discreet, high-legibility visual themes supported by Vortex Music:
+ * 1. [LIGHT]   — Clean soft white background with slate ink and muted blue accent.
+ * 2. [DARK]    — Deep charcoal background with restrained teal-slate accent.
+ * 3. [BLUE]    — Deep midnight navy palette with calm steel-blue accent.
+ * 4. [GREEN]   — Deep forest charcoal palette with understated sage-emerald accent.
+ * 5. [NEUTRAL] — Warm graphite/stone palette with soft sand accent.
  */
 enum class VortexTheme(
     val id: String,
@@ -61,37 +62,45 @@ enum class VortexTheme(
     val swatchAccentPrimary: Color,
     val swatchAccentSecondary: Color,
 ) {
-    DARK(
-        id = "dark",
-        labelRes = Res.string.vortex_theme_dark,
-        isDark = true,
-        swatchBackground = Color(0xFF080A12),
-        swatchAccentPrimary = Color(0xFF29E3E3),
-        swatchAccentSecondary = Color(0xFF9B6BFF),
-    ),
     LIGHT(
         id = "light",
         labelRes = Res.string.vortex_theme_light,
         isDark = false,
-        swatchBackground = Color(0xFFFFFFFF),
-        swatchAccentPrimary = Color(0xFF2563EB),
-        swatchAccentSecondary = Color(0xFF7C3AED),
+        swatchBackground = Color(0xFFFAFAFA),
+        swatchAccentPrimary = Color(0xFF335C9E),
+        swatchAccentSecondary = Color(0xFF5D769E),
+    ),
+    DARK(
+        id = "dark",
+        labelRes = Res.string.vortex_theme_dark,
+        isDark = true,
+        swatchBackground = Color(0xFF0D0F14),
+        swatchAccentPrimary = Color(0xFF5FA8C4),
+        swatchAccentSecondary = Color(0xFF7B8FA8),
     ),
     BLUE(
         id = "blue",
         labelRes = Res.string.vortex_theme_blue,
         isDark = true,
-        swatchBackground = Color(0xFF061329),
-        swatchAccentPrimary = Color(0xFF38BDF8),
-        swatchAccentSecondary = Color(0xFF60A5FA),
+        swatchBackground = Color(0xFF0B1526),
+        swatchAccentPrimary = Color(0xFF5A9CE6),
+        swatchAccentSecondary = Color(0xFF7BA9D9),
     ),
-    FUCHSIA(
-        id = "fuchsia",
-        labelRes = Res.string.vortex_theme_fuchsia,
+    GREEN(
+        id = "green",
+        labelRes = Res.string.vortex_theme_green,
         isDark = true,
-        swatchBackground = Color(0xFF19061A),
-        swatchAccentPrimary = Color(0xFFF43F9E),
-        swatchAccentSecondary = Color(0xFFE879F9),
+        swatchBackground = Color(0xFF0B1914),
+        swatchAccentPrimary = Color(0xFF4FB88A),
+        swatchAccentSecondary = Color(0xFF74B89B),
+    ),
+    NEUTRAL(
+        id = "neutral",
+        labelRes = Res.string.vortex_theme_neutral,
+        isDark = true,
+        swatchBackground = Color(0xFF171615),
+        swatchAccentPrimary = Color(0xFFC2A886),
+        swatchAccentSecondary = Color(0xFFA89984),
     ),
 }
 
@@ -101,169 +110,209 @@ fun String?.toVortexTheme(): VortexTheme =
 val LocalVortexTheme = staticCompositionLocalOf { VortexTheme.DARK }
 
 /**
- * High-contrast Material 3 [ColorScheme] for each of the 4 Vortex Music themes.
+ * Sober, legible Material 3 [ColorScheme] for each of the 5 Vortex Music themes.
+ * Avoids neon hues and harsh contrast in favor of calm, enduring readability.
  */
 fun VortexTheme.toColorScheme(): ColorScheme =
     when (this) {
-        VortexTheme.DARK ->
-            darkColorScheme(
-                primary = Color(0xFF29E3E3),
-                onPrimary = Color(0xFF002428),
-                primaryContainer = Color(0xFF0E3C47),
-                onPrimaryContainer = Color(0xFFA7F7F7),
-                secondary = Color(0xFF9B6BFF),
-                onSecondary = Color(0xFF1B0642),
-                secondaryContainer = Color(0xFF2D185C),
-                onSecondaryContainer = Color(0xFFE6D9FF),
-                tertiary = Color(0xFFD946EF),
-                onTertiary = Color(0xFF2D0036),
-                tertiaryContainer = Color(0xFF4F125C),
-                onTertiaryContainer = Color(0xFFFCD9FF),
-                background = Color(0xFF070910),
-                onBackground = Color(0xFFF3F6FF),
-                surface = Color(0xFF0B0D19),
-                onSurface = Color(0xFFF3F6FF),
-                surfaceVariant = Color(0xFF1B2033),
-                onSurfaceVariant = Color(0xFFB4BDD4),
-                surfaceTint = Color(0xFF29E3E3),
-                surfaceBright = Color(0xFF28304D),
-                surfaceDim = Color(0xFF05060C),
-                surfaceContainerLowest = Color(0xFF04050A),
-                surfaceContainerLow = Color(0xFF101322),
-                surfaceContainer = Color(0xFF15192B),
-                surfaceContainerHigh = Color(0xFF1C2138),
-                surfaceContainerHighest = Color(0xFF242B47),
-                outline = Color(0xFF56607A),
-                outlineVariant = Color(0xFF272E45),
-                inverseSurface = Color(0xFFF0F4FF),
-                inverseOnSurface = Color(0xFF121521),
-                inversePrimary = Color(0xFF006B70),
-                error = Color(0xFFFF6B81),
-                onError = Color(0xFF3B000D),
-                errorContainer = Color(0xFF6B0F23),
-                onErrorContainer = Color(0xFFFFD9DF),
-            )
-
         VortexTheme.LIGHT ->
             lightColorScheme(
-                primary = Color(0xFF2563EB),
+                primary = Color(0xFF335C9E),
                 onPrimary = Color(0xFFFFFFFF),
-                primaryContainer = Color(0xFFDBEAFE),
-                onPrimaryContainer = Color(0xFF0F296B),
-                secondary = Color(0xFF7C3AED),
+                primaryContainer = Color(0xFFE3EAF5),
+                onPrimaryContainer = Color(0xFF1A335C),
+                secondary = Color(0xFF5D769E),
                 onSecondary = Color(0xFFFFFFFF),
-                secondaryContainer = Color(0xFFEDE9FE),
-                onSecondaryContainer = Color(0xFF32116B),
-                tertiary = Color(0xFF0891B2),
+                secondaryContainer = Color(0xFFEAEFF6),
+                onSecondaryContainer = Color(0xFF28374F),
+                tertiary = Color(0xFF4B7570),
                 onTertiary = Color(0xFFFFFFFF),
-                tertiaryContainer = Color(0xFFCFFAFE),
-                onTertiaryContainer = Color(0xFF083344),
-                background = Color(0xFFFFFFFF),
-                onBackground = Color(0xFF11131C),
-                surface = Color(0xFFFFFFFF),
-                onSurface = Color(0xFF11131C),
-                surfaceVariant = Color(0xFFE6E9F5),
-                onSurfaceVariant = Color(0xFF474E66),
-                surfaceTint = Color(0xFF2563EB),
+                tertiaryContainer = Color(0xFFE2ECEA),
+                onTertiaryContainer = Color(0xFF1F3B38),
+                background = Color(0xFFFAFAFA),
+                onBackground = Color(0xFF1B1E24),
+                surface = Color(0xFFFAFAFA),
+                onSurface = Color(0xFF1B1E24),
+                surfaceVariant = Color(0xFFECEEF2),
+                onSurfaceVariant = Color(0xFF525866),
+                surfaceTint = Color(0xFF335C9E),
                 surfaceBright = Color(0xFFFFFFFF),
-                surfaceDim = Color(0xFFDADFF0),
+                surfaceDim = Color(0xFFE1E4EA),
                 surfaceContainerLowest = Color(0xFFFFFFFF),
-                surfaceContainerLow = Color(0xFFF7F8FC),
-                surfaceContainer = Color(0xFFF0F2FA),
-                surfaceContainerHigh = Color(0xFFE6E9F5),
-                surfaceContainerHighest = Color(0xFFDCE0F0),
-                outline = Color(0xFF747D99),
-                outlineVariant = Color(0xFFCDD3E6),
-                inverseSurface = Color(0xFF1A1E2E),
-                inverseOnSurface = Color(0xFFF5F7FF),
-                inversePrimary = Color(0xFF93C5FD),
-                error = Color(0xFFDC2626),
+                surfaceContainerLow = Color(0xFFF5F6F8),
+                surfaceContainer = Color(0xFFEFF1F5),
+                surfaceContainerHigh = Color(0xFFE8EBF0),
+                surfaceContainerHighest = Color(0xFFE0E4EB),
+                outline = Color(0xFF838A98),
+                outlineVariant = Color(0xFFD2D7E0),
+                inverseSurface = Color(0xFF252932),
+                inverseOnSurface = Color(0xFFF2F4F7),
+                inversePrimary = Color(0xFF9EB9E6),
+                error = Color(0xFFB43C3C),
                 onError = Color(0xFFFFFFFF),
-                errorContainer = Color(0xFFFEE2E2),
-                onErrorContainer = Color(0xFF7F1D1D),
+                errorContainer = Color(0xFFF7E4E4),
+                onErrorContainer = Color(0xFF5C1B1B),
+            )
+
+        VortexTheme.DARK ->
+            darkColorScheme(
+                primary = Color(0xFF5FA8C4),
+                onPrimary = Color(0xFF0A2430),
+                primaryContainer = Color(0xFF1C3845),
+                onPrimaryContainer = Color(0xFFCDE8F2),
+                secondary = Color(0xFF7B8FA8),
+                onSecondary = Color(0xFF121C29),
+                secondaryContainer = Color(0xFF232C38),
+                onSecondaryContainer = Color(0xFFD5DFEB),
+                tertiary = Color(0xFF78A39B),
+                onTertiary = Color(0xFF102622),
+                tertiaryContainer = Color(0xFF1E3632),
+                onTertiaryContainer = Color(0xFFCDE0DC),
+                background = Color(0xFF0D0F14),
+                onBackground = Color(0xFFECEFF4),
+                surface = Color(0xFF11141B),
+                onSurface = Color(0xFFECEFF4),
+                surfaceVariant = Color(0xFF1E232E),
+                onSurfaceVariant = Color(0xFF9DA6B8),
+                surfaceTint = Color(0xFF5FA8C4),
+                surfaceBright = Color(0xFF2A303E),
+                surfaceDim = Color(0xFF0A0C10),
+                surfaceContainerLowest = Color(0xFF090B0F),
+                surfaceContainerLow = Color(0xFF14171F),
+                surfaceContainer = Color(0xFF191D27),
+                surfaceContainerHigh = Color(0xFF202531),
+                surfaceContainerHighest = Color(0xFF282E3D),
+                outline = Color(0xFF4F5869),
+                outlineVariant = Color(0xFF2A303E),
+                inverseSurface = Color(0xFFE6EAF0),
+                inverseOnSurface = Color(0xFF171A21),
+                inversePrimary = Color(0xFF2D6B82),
+                error = Color(0xFFD97878),
+                onError = Color(0xFF3A1010),
+                errorContainer = Color(0xFF592222),
+                onErrorContainer = Color(0xFFF5DADA),
             )
 
         VortexTheme.BLUE ->
             darkColorScheme(
-                primary = Color(0xFF38BDF8),
-                onPrimary = Color(0xFF002438),
-                primaryContainer = Color(0xFF0D4478),
-                onPrimaryContainer = Color(0xFFD6F1FF),
-                secondary = Color(0xFF60A5FA),
-                onSecondary = Color(0xFF04224A),
-                secondaryContainer = Color(0xFF173B75),
-                onSecondaryContainer = Color(0xFFDCEBFF),
-                tertiary = Color(0xFF22D3EE),
-                onTertiary = Color(0xFF00262E),
-                tertiaryContainer = Color(0xFF0C4A5E),
-                onTertiaryContainer = Color(0xFFCFFAFE),
-                background = Color(0xFF061329),
-                onBackground = Color(0xFFF0F6FF),
-                surface = Color(0xFF081936),
-                onSurface = Color(0xFFF0F6FF),
-                surfaceVariant = Color(0xFF142E59),
-                onSurfaceVariant = Color(0xFFAEC7E8),
-                surfaceTint = Color(0xFF38BDF8),
-                surfaceBright = Color(0xFF224682),
-                surfaceDim = Color(0xFF040E1F),
-                surfaceContainerLowest = Color(0xFF040D1C),
-                surfaceContainerLow = Color(0xFF0C2042),
-                surfaceContainer = Color(0xFF112952),
-                surfaceContainerHigh = Color(0xFF183466),
-                surfaceContainerHighest = Color(0xFF20427D),
-                outline = Color(0xFF4B70A6),
-                outlineVariant = Color(0xFF1E3A6B),
-                inverseSurface = Color(0xFFEAF3FF),
-                inverseOnSurface = Color(0xFF0A1B38),
-                inversePrimary = Color(0xFF0284C7),
-                error = Color(0xFFFF7A90),
-                onError = Color(0xFF3D000F),
-                errorContainer = Color(0xFF6E1126),
-                onErrorContainer = Color(0xFFFFDAE0),
+                primary = Color(0xFF5A9CE6),
+                onPrimary = Color(0xFF0A203A),
+                primaryContainer = Color(0xFF183659),
+                onPrimaryContainer = Color(0xFFCFE3FA),
+                secondary = Color(0xFF7BA9D9),
+                onSecondary = Color(0xFF102438),
+                secondaryContainer = Color(0xFF1C304A),
+                onSecondaryContainer = Color(0xFFD4E4F5),
+                tertiary = Color(0xFF68A8B8),
+                onTertiary = Color(0xFF0C252C),
+                tertiaryContainer = Color(0xFF193740),
+                onTertiaryContainer = Color(0xFFCBE5EB),
+                background = Color(0xFF0B1526),
+                onBackground = Color(0xFFEBF1FA),
+                surface = Color(0xFF0E1B30),
+                onSurface = Color(0xFFEBF1FA),
+                surfaceVariant = Color(0xFF192B47),
+                onSurfaceVariant = Color(0xFF9EB3D1),
+                surfaceTint = Color(0xFF5A9CE6),
+                surfaceBright = Color(0xFF253C61),
+                surfaceDim = Color(0xFF08101E),
+                surfaceContainerLowest = Color(0xFF070E1A),
+                surfaceContainerLow = Color(0xFF101F38),
+                surfaceContainer = Color(0xFF152745),
+                surfaceContainerHigh = Color(0xFF1B3054),
+                surfaceContainerHighest = Color(0xFF223B66),
+                outline = Color(0xFF47648A),
+                outlineVariant = Color(0xFF243A5E),
+                inverseSurface = Color(0xFFE6EEF7),
+                inverseOnSurface = Color(0xFF122038),
+                inversePrimary = Color(0xFF2C64A3),
+                error = Color(0xFFD97D8A),
+                onError = Color(0xFF3A1018),
+                errorContainer = Color(0xFF5C222D),
+                onErrorContainer = Color(0xFFF5DCE0),
             )
 
-        VortexTheme.FUCHSIA ->
+        VortexTheme.GREEN ->
             darkColorScheme(
-                primary = Color(0xFFF43F9E),
-                onPrimary = Color(0xFF2E001A),
-                primaryContainer = Color(0xFF70144A),
-                onPrimaryContainer = Color(0xFFFFD8EC),
-                secondary = Color(0xFFE879F9),
-                onSecondary = Color(0xFF32043B),
-                secondaryContainer = Color(0xFF5B1B6B),
-                onSecondaryContainer = Color(0xFFFCE4FF),
-                tertiary = Color(0xFFFB7185),
-                onTertiary = Color(0xFF38040E),
-                tertiaryContainer = Color(0xFF6B1628),
-                onTertiaryContainer = Color(0xFFFFDCE1),
-                background = Color(0xFF19061A),
-                onBackground = Color(0xFFFFF0FA),
-                surface = Color(0xFF220924),
-                onSurface = Color(0xFFFFF0FA),
-                surfaceVariant = Color(0xFF3E1642),
-                onSurfaceVariant = Color(0xFFE4B4DA),
-                surfaceTint = Color(0xFFF43F9E),
-                surfaceBright = Color(0xFF592261),
-                surfaceDim = Color(0xFF120413),
-                surfaceContainerLowest = Color(0xFF100312),
-                surfaceContainerLow = Color(0xFF2B0C2E),
-                surfaceContainer = Color(0xFF36113A),
-                surfaceContainerHigh = Color(0xFF44174A),
-                surfaceContainerHighest = Color(0xFF541E5C),
-                outline = Color(0xFF9C5992),
-                outlineVariant = Color(0xFF522052),
-                inverseSurface = Color(0xFFFFECF8),
-                inverseOnSurface = Color(0xFF2A0B2B),
-                inversePrimary = Color(0xFFC0267A),
-                error = Color(0xFFFF8095),
-                onError = Color(0xFF3E0010),
-                errorContainer = Color(0xFF75152C),
-                onErrorContainer = Color(0xFFFFDCE2),
+                primary = Color(0xFF4FB88A),
+                onPrimary = Color(0xFF08291B),
+                primaryContainer = Color(0xFF173D2D),
+                onPrimaryContainer = Color(0xFFC7EDE0),
+                secondary = Color(0xFF74B89B),
+                onSecondary = Color(0xFF0F2B20),
+                secondaryContainer = Color(0xFF1D352B),
+                onSecondaryContainer = Color(0xFFCFE8DD),
+                tertiary = Color(0xFF8AA87C),
+                onTertiary = Color(0xFF1C2915),
+                tertiaryContainer = Color(0xFF2A3823),
+                onTertiaryContainer = Color(0xFFD9E6D3),
+                background = Color(0xFF0B1914),
+                onBackground = Color(0xFFEAF2EE),
+                surface = Color(0xFF0F201A),
+                onSurface = Color(0xFFEAF2EE),
+                surfaceVariant = Color(0xFF1A3129),
+                onSurfaceVariant = Color(0xFF9AB8AC),
+                surfaceTint = Color(0xFF4FB88A),
+                surfaceBright = Color(0xFF26453A),
+                surfaceDim = Color(0xFF08120E),
+                surfaceContainerLowest = Color(0xFF07100D),
+                surfaceContainerLow = Color(0xFF11241D),
+                surfaceContainer = Color(0xFF162C24),
+                surfaceContainerHigh = Color(0xFF1C362C),
+                surfaceContainerHighest = Color(0xFF234237),
+                outline = Color(0xFF466E5E),
+                outlineVariant = Color(0xFF244036),
+                inverseSurface = Color(0xFFE4EFEA),
+                inverseOnSurface = Color(0xFF11241D),
+                inversePrimary = Color(0xFF267855),
+                error = Color(0xFFD9807A),
+                onError = Color(0xFF3A1210),
+                errorContainer = Color(0xFF5C2623),
+                onErrorContainer = Color(0xFFF5DEDC),
+            )
+
+        VortexTheme.NEUTRAL ->
+            darkColorScheme(
+                primary = Color(0xFFC2A886),
+                onPrimary = Color(0xFF2B2012),
+                primaryContainer = Color(0xFF3D3326),
+                onPrimaryContainer = Color(0xFFEDE2D1),
+                secondary = Color(0xFFA89984),
+                onSecondary = Color(0xFF241E16),
+                secondaryContainer = Color(0xFF332E27),
+                onSecondaryContainer = Color(0xFFE6DED3),
+                tertiary = Color(0xFF9EA69A),
+                onTertiary = Color(0xFF1E241C),
+                tertiaryContainer = Color(0xFF2E332C),
+                onTertiaryContainer = Color(0xFFDFE3DC),
+                background = Color(0xFF171615),
+                onBackground = Color(0xFFF0EDE8),
+                surface = Color(0xFF1C1B19),
+                onSurface = Color(0xFFF0EDE8),
+                surfaceVariant = Color(0xFF2B2926),
+                onSurfaceVariant = Color(0xFFB3ADA3),
+                surfaceTint = Color(0xFFC2A886),
+                surfaceBright = Color(0xFF3A3733),
+                surfaceDim = Color(0xFF121110),
+                surfaceContainerLowest = Color(0xFF100F0E),
+                surfaceContainerLow = Color(0xFF1F1E1C),
+                surfaceContainer = Color(0xFF252321),
+                surfaceContainerHigh = Color(0xFF2E2C29),
+                surfaceContainerHighest = Color(0xFF383531),
+                outline = Color(0xFF69645C),
+                outlineVariant = Color(0xFF36332F),
+                inverseSurface = Color(0xFFEDEAE4),
+                inverseOnSurface = Color(0xFF211F1D),
+                inversePrimary = Color(0xFF7A6344),
+                error = Color(0xFFD68176),
+                onError = Color(0xFF38130E),
+                errorContainer = Color(0xFF572620),
+                onErrorContainer = Color(0xFFF2DDD9),
             )
     }
 
 /**
- * Full 4-theme card selector for the Settings screen.
+ * Full 5-theme card selector for the Settings screen.
  */
 @Composable
 fun VortexThemeSelector(
@@ -285,7 +334,7 @@ fun VortexThemeSelector(
         )
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             VortexTheme.entries.forEach { theme ->
                 val isSelected = theme == selectedTheme
@@ -299,49 +348,26 @@ fun VortexThemeSelector(
                     modifier =
                         Modifier
                             .weight(1f)
-                            .clip(RoundedCornerShape(14.dp))
+                            .clip(RoundedCornerShape(12.dp))
                             .background(
                                 if (isSelected) {
-                                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+                                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
                                 } else {
                                     MaterialTheme.colorScheme.surfaceContainerHigh
                                 },
                             ).border(
-                                width = if (isSelected) 2.dp else 1.dp,
+                                width = if (isSelected) 1.5.dp else 1.dp,
                                 color = borderColor,
-                                shape = RoundedCornerShape(14.dp),
+                                shape = RoundedCornerShape(12.dp),
                             ).clickable { onSelectTheme(theme) }
-                            .padding(vertical = 10.dp, horizontal = 6.dp),
+                            .padding(vertical = 10.dp, horizontal = 4.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    Box(
-                        modifier =
-                            Modifier
-                                .size(34.dp)
-                                .clip(CircleShape)
-                                .background(theme.swatchBackground)
-                                .border(
-                                    width = 2.5.dp,
-                                    brush =
-                                        Brush.linearGradient(
-                                            listOf(theme.swatchAccentPrimary, theme.swatchAccentSecondary),
-                                        ),
-                                    shape = CircleShape,
-                                ),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Box(
-                            modifier =
-                                Modifier
-                                    .size(12.dp)
-                                    .clip(CircleShape)
-                                    .background(theme.swatchAccentPrimary),
-                        )
-                    }
+                    VortexThemeSwatchCircle(theme = theme, isSelected = isSelected, sizeDp = 28)
                     Text(
                         text = stringResource(theme.labelRes),
-                        style = typo().bodySmall.copy(fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal),
+                        style = typo().labelSmall.copy(fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal),
                         color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -353,26 +379,29 @@ fun VortexThemeSelector(
 }
 
 /**
- * Compact 1-tap theme switcher strip for quick access (e.g. inside the Home header menu).
+ * Compact 1-tap 5-theme circular swatch strip for quick access inside menus.
  */
 @Composable
 fun VortexThemeQuickSwitcher(
     selectedTheme: VortexTheme,
     onSelectTheme: (VortexTheme) -> Unit,
+    showTitle: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     Column(
         modifier =
             modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 6.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+                .padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(
-            text = stringResource(Res.string.vortex_theme_selector_title),
-            style = typo().labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        if (showTitle) {
+            Text(
+                text = stringResource(Res.string.vortex_theme_selector_title),
+                style = typo().labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -383,46 +412,57 @@ fun VortexThemeQuickSwitcher(
                 Column(
                     modifier =
                         Modifier
+                            .weight(1f)
                             .clip(RoundedCornerShape(10.dp))
                             .clickable { onSelectTheme(theme) }
-                            .padding(horizontal = 4.dp, vertical = 4.dp),
+                            .padding(horizontal = 2.dp, vertical = 4.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Box(
-                        modifier =
-                            Modifier
-                                .size(28.dp)
-                                .clip(CircleShape)
-                                .background(theme.swatchBackground)
-                                .border(
-                                    width = if (isSelected) 2.5.dp else 1.5.dp,
-                                    color =
-                                        if (isSelected) {
-                                            theme.swatchAccentPrimary
-                                        } else {
-                                            MaterialTheme.colorScheme.outlineVariant
-                                        },
-                                    shape = CircleShape,
-                                ),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Box(
-                            modifier =
-                                Modifier
-                                    .size(if (isSelected) 12.dp else 8.dp)
-                                    .clip(CircleShape)
-                                    .background(theme.swatchAccentPrimary),
-                        )
-                    }
-                    Spacer(Modifier.height(2.dp))
+                    VortexThemeSwatchCircle(theme = theme, isSelected = isSelected, sizeDp = 28)
+                    Spacer(Modifier.height(4.dp))
                     Text(
-                        text = stringResource(theme.labelRes).substringBefore(" "),
-                        style = typo().labelSmall,
+                        text = stringResource(theme.labelRes),
+                        style = typo().labelSmall.copy(fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal),
                         color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
         }
+    }
+}
+
+@Composable
+internal fun VortexThemeSwatchCircle(
+    theme: VortexTheme,
+    isSelected: Boolean,
+    sizeDp: Int = 28,
+) {
+    Box(
+        modifier =
+            Modifier
+                .size(sizeDp.dp)
+                .clip(CircleShape)
+                .background(theme.swatchBackground)
+                .border(
+                    width = if (isSelected) 2.dp else 1.dp,
+                    color =
+                        if (isSelected) {
+                            theme.swatchAccentPrimary
+                        } else {
+                            MaterialTheme.colorScheme.outlineVariant
+                        },
+                    shape = CircleShape,
+                ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier =
+                Modifier
+                    .size((if (isSelected) sizeDp * 0.42f else sizeDp * 0.30f).dp)
+                    .clip(CircleShape)
+                    .background(theme.swatchAccentPrimary),
+        )
     }
 }

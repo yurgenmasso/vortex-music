@@ -350,6 +350,7 @@ import simpmusic.composeapp.generated.resources.update_playlist
 import simpmusic.composeapp.generated.resources.warning
 import simpmusic.composeapp.generated.resources.yes
 import simpmusic.composeapp.generated.resources.your_discord_token
+import simpmusic.composeapp.generated.resources.create
 import simpmusic.composeapp.generated.resources.create_new_playlist
 import simpmusic.composeapp.generated.resources.playlist_name
 import simpmusic.composeapp.generated.resources.your_playlists

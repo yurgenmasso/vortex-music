@@ -1972,7 +1972,22 @@ internal fun NowPlayingTrackInfoRow(
                 YouTubeLikedGlyph(liked = state.likeStatus, pending = state.youTubeLikePending, videoId = state.videoId, tint = Color.White)
             }
         }
-        Spacer(modifier = Modifier.size(12.dp))
+        Spacer(modifier = Modifier.size(8.dp))
+        NowPlayingDownloadButton(
+            downloadState = state.downloadState,
+            onClick = actions.onToggleDownload,
+            tint = Color.White,
+            buttonSize = 36.dp,
+            iconSize = 24.dp,
+        )
+        Spacer(modifier = Modifier.size(4.dp))
+        NowPlayingAddToPlaylistButton(
+            onClick = actions.onShowAddToPlaylist,
+            tint = Color.White,
+            buttonSize = 36.dp,
+            iconSize = 24.dp,
+        )
+        Spacer(modifier = Modifier.size(4.dp))
         HeartCheckBox(checked = state.controllerState.isLiked, size = 32) {
             actions.onUIEvent(UIEvent.ToggleLike)
         }

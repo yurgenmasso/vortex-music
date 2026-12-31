@@ -1780,11 +1780,16 @@
         <item quantity="other">You skipped %1$d songs</item>
     </plurals>
     <string name="vortex_theme_selector_title">Visual theme</string>
-    <string name="vortex_theme_dark">Oscuro (Negro)</string>
-    <string name="vortex_theme_light">Blanco (Claro)</string>
-    <string name="vortex_theme_blue">Azul</string>
-    <string name="vortex_theme_fuchsia">Fucsia</string>
-    <string name="audiobooks">Audiolibros</string>
-    <string name="audiobooks_coming_soon">Próximamente disponible</string>
-    <string name="audiobooks_coming_soon_subtitle">Pronto podrás explorar y escuchar tus audiolibros favoritos directamente en Vortex Music.</string>
+    <string name="vortex_theme_dark">Dark (Black)</string>
+    <string name="vortex_theme_light">White (Light)</string>
+    <string name="vortex_theme_blue">Blue</string>
+    <string name="vortex_theme_fuchsia">Fuchsia</string>
+    <string name="audiobooks">Audiobooks</string>
+    <string name="audiobooks_coming_soon">Coming soon</string>
+    <string name="audiobooks_coming_soon_subtitle">Soon you\'ll be able to explore and listen to your favorite audiobooks right inside Vortex Music.</string>
+    <string name="create_new_playlist">Create new playlist</string>
+    <string name="new_blog_post">New blog post</string>
+    <string name="waiting_for_everyone">Waiting for everyone</string>
+    <string name="waiting_for_members">Waiting for %1$s</string>
+    <string name="playback_resumes_when_everyone_ready">Playback resumes when everyone is ready</string>
 </resources>

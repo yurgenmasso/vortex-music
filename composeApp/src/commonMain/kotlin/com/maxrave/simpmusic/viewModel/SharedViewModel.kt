@@ -151,6 +151,7 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.lastOrNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -170,7 +171,9 @@ import simpmusic.composeapp.generated.resources.added_to_youtube_liked
 import simpmusic.composeapp.generated.resources.ai_apps_playlist_not_on_youtube
 import simpmusic.composeapp.generated.resources.dislike_removed
 import simpmusic.composeapp.generated.resources.disliked
+import simpmusic.composeapp.generated.resources.downloading
 import simpmusic.composeapp.generated.resources.error
+import simpmusic.composeapp.generated.resources.removed_download
 import simpmusic.composeapp.generated.resources.discord_login_failed
 import simpmusic.composeapp.generated.resources.lastfm_login_failed
 import simpmusic.composeapp.generated.resources.librefm_login_failed
@@ -229,6 +232,7 @@ class SharedViewModel(
     var showedUpdateDialog: Boolean = false
 
     private val appIdentity: AppIdentity by inject()
+    private val downloadUtils: DownloadHandler by inject()
 
     private val _isCheckingUpdate = MutableStateFlow(false)
     val isCheckingUpdate: StateFlow<Boolean> = _isCheckingUpdate
@@ -2562,6 +2566,50 @@ class SharedViewModel(
     fun getYouTubeLoggedIn() = dataStoreManager.loggedIn
 
     fun getThemeMode() = dataStoreManager.themeMode
+
+    fun observeDownloadState(videoId: String?): Flow<Int> {
+        if (videoId.isNullOrEmpty()) return flowOf(DownloadState.STATE_NOT_DOWNLOADED)
+        return songRepository.getSongAsFlow(videoId).map { it?.downloadState ?: DownloadState.STATE_NOT_DOWNLOADED }
+    }
+
+    fun toggleDownloadCurrentSong() {
+        val currentSong = nowPlayingState.value?.songEntity ?: return
+        if (currentSong.videoId.isEmpty()) return
+        viewModelScope.launch {
+            val stored =
+                songRepository.getSongById(currentSong.videoId).lastOrNull()
+                    ?: run {
+                        songRepository.insertSong(currentSong).lastOrNull()
+                        currentSong
+                    }
+            when (stored.downloadState) {
+                DownloadState.STATE_NOT_DOWNLOADED -> {
+                    songRepository.updateDownloadState(
+                        videoId = stored.videoId,
+                        downloadState = DownloadState.STATE_PREPARING,
+                    )
+                    downloadUtils.downloadTrack(
+                        videoId = stored.videoId,
+                        title = stored.title,
+                        thumbnail = stored.thumbnails ?: "",
+                    )
+                    makeToast(getString(Res.string.downloading))
+                }
+
+                DownloadState.STATE_PREPARING,
+                DownloadState.STATE_DOWNLOADING,
+                DownloadState.STATE_DOWNLOADED,
+                -> {
+                    downloadUtils.removeDownload(stored.videoId)
+                    songRepository.updateDownloadState(
+                        videoId = stored.videoId,
+                        downloadState = DownloadState.STATE_NOT_DOWNLOADED,
+                    )
+                    makeToast(getString(Res.string.removed_download))
+                }
+            }
+        }
+    }
 
     fun getVortexTheme(): Flow<VortexTheme> =
         dataStoreManager.getString(VORTEX_THEME_KEY).map { it.toVortexTheme() }

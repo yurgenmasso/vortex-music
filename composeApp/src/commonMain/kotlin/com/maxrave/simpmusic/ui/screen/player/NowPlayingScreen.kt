@@ -680,6 +680,10 @@ fun NowPlayingScreenContent(
     if (screenDataState.lyricsData != null && controllerState.isPlaying) {
         KeepScreenOn()
     }
+    val currentDownloadState by remember(commentsVideoId) {
+        sharedViewModel.observeDownloadState(commentsVideoId)
+    }.collectAsStateWithLifecycle(initialValue = com.maxrave.domain.data.entities.DownloadState.STATE_NOT_DOWNLOADED)
+
     val state =
         NowPlayingContentState(
             screenData = screenDataState,
@@ -717,6 +721,7 @@ fun NowPlayingScreenContent(
             videoAspectRatio = rememberVideoAspectRatio(MAIN_PLAYER) ?: 16f / 9,
             videoId = commentsVideoId,
             hasAgent = hasAgent,
+            downloadState = currentDownloadState,
         )
     val actions =
         NowPlayingContentActions(
@@ -760,6 +765,7 @@ fun NowPlayingScreenContent(
             onShowQueue = { showQueueBottomSheet = true },
             onShowInfo = { showInfoBottomSheet = true },
             onShowAddToPlaylist = { showAddToPlaylistDirectly = true },
+            onToggleDownload = { sharedViewModel.toggleDownloadCurrentSong() },
             onShowComments = {
                 commentDraft = ""
                 showCommentsSheet = true
@@ -1015,6 +1021,10 @@ fun NowPlayingScreenContent(
             },
             onYTPlaylistClick = { playlist ->
                 viewModel.onUIEvent(NowPlayingBottomSheetUIEvent.AddToYouTubePlaylist(playlist.browseId))
+                showAddToPlaylistDirectly = false
+            },
+            onCreatePlaylist = { title ->
+                viewModel.onUIEvent(NowPlayingBottomSheetUIEvent.CreateAndAddToPlaylist(title))
                 showAddToPlaylistDirectly = false
             },
             videoId = uiState.songUIState.videoId,

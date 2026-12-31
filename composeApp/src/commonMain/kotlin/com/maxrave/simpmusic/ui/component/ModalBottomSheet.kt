@@ -350,6 +350,8 @@ import simpmusic.composeapp.generated.resources.update_playlist
 import simpmusic.composeapp.generated.resources.warning
 import simpmusic.composeapp.generated.resources.yes
 import simpmusic.composeapp.generated.resources.your_discord_token
+import simpmusic.composeapp.generated.resources.create_new_playlist
+import simpmusic.composeapp.generated.resources.playlist_name
 import simpmusic.composeapp.generated.resources.your_playlists
 import simpmusic.composeapp.generated.resources.your_sp_dc_param_of_spotify_cookie
 import simpmusic.composeapp.generated.resources.your_youtube_cookie
@@ -2554,6 +2556,7 @@ fun AddToPlaylistModalBottomSheet(
     videoId: String? = null,
     onClick: (LocalPlaylistEntity) -> Unit,
     onYTPlaylistClick: (PlaylistsResult) -> Unit,
+    onCreatePlaylist: ((String) -> Unit)? = null,
     onDismiss: () -> Unit,
 ) {
     val coroutineScope = rememberCoroutineScope()
@@ -2658,6 +2661,81 @@ fun AddToPlaylistModalBottomSheet(
                     )
 
                     val chipRowState = rememberScrollState()
+                    var showCreatePlaylistDialog by remember { mutableStateOf(false) }
+                    var newPlaylistTitle by remember { mutableStateOf("") }
+                    if (onCreatePlaylist != null) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 4.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f))
+                                    .clickable {
+                                        newPlaylistTitle = ""
+                                        showCreatePlaylistDialog = true
+                                    }.padding(horizontal = 12.dp, vertical = 10.dp),
+                        ) {
+                            Icon(
+                                imageVector = SimpIcons.Add,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.size(20.dp),
+                            )
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Text(
+                                text = stringResource(Res.string.create_new_playlist),
+                                style = typo().labelMedium,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            )
+                        }
+                    }
+                    if (showCreatePlaylistDialog && onCreatePlaylist != null) {
+                        AlertDialog(
+                            onDismissRequest = { showCreatePlaylistDialog = false },
+                            title = {
+                                Text(
+                                    text = stringResource(Res.string.create_new_playlist),
+                                    style = typo().titleMedium,
+                                )
+                            },
+                            text = {
+                                OutlinedTextField(
+                                    value = newPlaylistTitle,
+                                    onValueChange = { newPlaylistTitle = it },
+                                    singleLine = true,
+                                    placeholder = {
+                                        Text(
+                                            text = stringResource(Res.string.playlist_name),
+                                            style = typo().bodyMedium,
+                                        )
+                                    },
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            },
+                            confirmButton = {
+                                Button(
+                                    enabled = newPlaylistTitle.isNotBlank(),
+                                    onClick = {
+                                        val title = newPlaylistTitle.trim()
+                                        if (title.isNotEmpty()) {
+                                            showCreatePlaylistDialog = false
+                                            onCreatePlaylist(title)
+                                            hideModalBottomSheet()
+                                        }
+                                    },
+                                ) {
+                                    Text(text = stringResource(Res.string.create))
+                                }
+                            },
+                            dismissButton = {
+                                OutlinedButton(onClick = { showCreatePlaylistDialog = false }) {
+                                    Text(text = stringResource(Res.string.cancel))
+                                }
+                            },
+                        )
+                    }
                     var isYouTubePlaylistClicked by remember { mutableStateOf(false) }
                     if (listYouTubePlaylist.isNotEmpty()) {
                         Row(

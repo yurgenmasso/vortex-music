@@ -28,6 +28,7 @@ import androidx.compose.runtime.State
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.maxrave.domain.data.entities.DownloadState
 import com.maxrave.domain.data.entities.NewFormatEntity
 import com.maxrave.domain.data.model.browse.album.Track
 import com.maxrave.domain.data.model.streams.TimeLine
@@ -182,6 +183,8 @@ class NowPlayingContentState(
     val videoId: String? = null,
     /** Whether Settings has the agent on, and so its button stands beside Comments. */
     val hasAgent: Boolean = false,
+    /** Download state of the currently playing song ([DownloadState]). */
+    val downloadState: Int = DownloadState.STATE_NOT_DOWNLOADED,
 )
 
 /**
@@ -202,6 +205,8 @@ class NowPlayingContentActions(
     val onShowQueue: () -> Unit,
     val onShowInfo: () -> Unit,
     val onShowAddToPlaylist: () -> Unit,
+    /** Downloads or removes the download of the currently playing song. */
+    val onToggleDownload: () -> Unit = {},
     /** Opens the comments sheet for the track playing. */
     val onShowComments: () -> Unit,
     /** Opens the comments sheet with [draft] already in its box (the SoundCloud style's emoji). */

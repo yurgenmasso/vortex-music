@@ -48,12 +48,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.lastOrNull
 import kotlinx.coroutines.flow.singleOrNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.koin.core.component.inject
 import simpmusic.composeapp.generated.resources.Res
+import simpmusic.composeapp.generated.resources.added_local_playlist
 import simpmusic.composeapp.generated.resources.added_to_playlist
 import simpmusic.composeapp.generated.resources.added_to_queue
 import simpmusic.composeapp.generated.resources.added_to_youtube_playlist
@@ -291,6 +293,38 @@ class NowPlayingBottomSheetViewModel(
                     }
                 }
 
+                is NowPlayingBottomSheetUIEvent.CreateAndAddToPlaylist -> {
+                    val cleanTitle = ev.title.trim()
+                    if (cleanTitle.isEmpty()) return@launch
+                    localPlaylistRepository
+                        .insertLocalPlaylist(
+                            LocalPlaylistEntity(title = cleanTitle),
+                            getString(Res.string.added_local_playlist),
+                        ).lastOrNull()
+                    val createdPlaylist =
+                        localPlaylistRepository
+                            .getAllLocalPlaylists()
+                            .first()
+                            .lastOrNull { it.title == cleanTitle }
+                            ?: return@launch
+                    val songEntity = songRepository.getSongById(songUIState.videoId).singleOrNull() ?: return@launch
+                    localPlaylistRepository
+                        .addTrackToLocalPlaylist(
+                            id = createdPlaylist.id,
+                            song = songEntity,
+                            successMessage = getString(Res.string.added_to_playlist),
+                            updatedYtMessage = getString(Res.string.added_to_youtube_playlist),
+                            errorMessage = getString(Res.string.error),
+                        ).collectLatestResource(
+                            onSuccess = {
+                                makeToast(it ?: getString(Res.string.added_to_playlist))
+                            },
+                            onError = {
+                                makeToast(it)
+                            },
+                        )
+                }
+
                 is NowPlayingBottomSheetUIEvent.PlayNext -> {
                     val songEntity = songRepository.getSongById(songUIState.videoId).singleOrNull() ?: return@launch
                     mediaPlayerHandler.addToQueue(listOf(songEntity.toTrack()), next = true)
@@ -406,6 +440,10 @@ sealed class NowPlayingBottomSheetUIEvent {
 
     data class AddToPlaylist(
         val playlistId: Long,
+    ) : NowPlayingBottomSheetUIEvent()
+
+    data class CreateAndAddToPlaylist(
+        val title: String,
     ) : NowPlayingBottomSheetUIEvent()
 
     data class AddToYouTubePlaylist(

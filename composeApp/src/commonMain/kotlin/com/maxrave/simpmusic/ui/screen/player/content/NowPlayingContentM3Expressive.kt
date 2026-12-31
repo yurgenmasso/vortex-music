@@ -802,7 +802,24 @@ internal fun ExpressiveTrackInfoRow(
                 YouTubeLikedGlyph(liked = state.likeStatus, pending = state.youTubeLikePending, videoId = state.videoId)
             }
         }
-        Spacer(modifier = Modifier.size(8.dp))
+        Spacer(modifier = Modifier.size(6.dp))
+        NowPlayingDownloadButton(
+            downloadState = state.downloadState,
+            onClick = actions.onToggleDownload,
+            tint = colorScheme.onSurfaceVariant,
+            containerColor = colorScheme.surfaceContainerHigh,
+            buttonSize = 44.dp,
+            iconSize = 22.dp,
+        )
+        Spacer(modifier = Modifier.size(6.dp))
+        NowPlayingAddToPlaylistButton(
+            onClick = actions.onShowAddToPlaylist,
+            tint = colorScheme.onSurfaceVariant,
+            containerColor = colorScheme.surfaceContainerHigh,
+            buttonSize = 44.dp,
+            iconSize = 22.dp,
+        )
+        Spacer(modifier = Modifier.size(6.dp))
         val likeBurst = rememberHeartBurstState()
         FilledIconToggleButton(
             checked = state.controllerState.isLiked,

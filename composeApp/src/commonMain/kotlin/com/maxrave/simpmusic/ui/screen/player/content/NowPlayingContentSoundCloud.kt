@@ -735,6 +735,19 @@ private fun NowPlayingSoundCloudLayout(
                     tint = if (state.controllerState.isLiked) colors.primary else colors.onSurface,
                     onClick = { actions.onUIEvent(UIEvent.ToggleLike) },
                 )
+                NowPlayingDownloadButton(
+                    downloadState = state.downloadState,
+                    onClick = actions.onToggleDownload,
+                    tint = colors.onSurface,
+                    buttonSize = 40.dp,
+                    iconSize = 22.dp,
+                )
+                NowPlayingAddToPlaylistButton(
+                    onClick = actions.onShowAddToPlaylist,
+                    tint = colors.onSurface,
+                    buttonSize = 40.dp,
+                    iconSize = 22.dp,
+                )
                 FeatureTip("player_comments") {
                     RippleIconButton(imageVector = SimpIcons.CommentOutline, tint = colors.onSurface, onClick = actions.onShowComments)
                 }

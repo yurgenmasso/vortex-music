@@ -142,6 +142,9 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import simpmusic.composeapp.generated.resources.Res
+import simpmusic.composeapp.generated.resources.playback_resumes_when_everyone_ready
+import simpmusic.composeapp.generated.resources.waiting_for_everyone
+import simpmusic.composeapp.generated.resources.waiting_for_members
 import simpmusic.composeapp.generated.resources.listen_together
 import simpmusic.composeapp.generated.resources.lt_already_in_room
 import simpmusic.composeapp.generated.resources.lt_background_warning
@@ -797,12 +800,17 @@ private fun BufferBanner(names: List<String>) {
     Surface(tint = MaterialTheme.colorScheme.tertiary) {
         Column(Modifier.fillMaxWidth().padding(16.dp)) {
             Text(
-                text = if (names.isEmpty()) "Waiting for everyone" else "Waiting for ${names.joinToString(", ")}",
+                text =
+                    if (names.isEmpty()) {
+                        stringResource(Res.string.waiting_for_everyone)
+                    } else {
+                        stringResource(Res.string.waiting_for_members, names.joinToString(", "))
+                    },
                 style = typo().bodyMedium,
                 color = MaterialTheme.colorScheme.tertiary,
             )
             Text(
-                "Playback resumes when everyone is ready",
+                text = stringResource(Res.string.playback_resumes_when_everyone_ready),
                 style = typo().bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

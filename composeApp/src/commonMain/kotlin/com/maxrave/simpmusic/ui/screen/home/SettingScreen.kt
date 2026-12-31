@@ -1413,9 +1413,16 @@ fun SettingScreen(
                                     selectOne =
                                         SettingAlertState.SelectData(
                                             listSelect =
-                                                SUPPORTED_LANGUAGE.items.map {
-                                                    (it.toString() == SUPPORTED_LANGUAGE.getLanguageFromCode(language ?: "en-US")) to it.toString()
-                                                },
+                                                SUPPORTED_LANGUAGE.items
+                                                    .sortedBy {
+                                                        when (it.toString()) {
+                                                            "Español" -> 0
+                                                            "English" -> 1
+                                                            else -> 2
+                                                        }
+                                                    }.map {
+                                                        (it.toString() == SUPPORTED_LANGUAGE.getLanguageFromCode(language ?: "en-US")) to it.toString()
+                                                    },
                                         ),
                                     confirm =
                                         runBlocking { getString(Res.string.change) } to { state ->

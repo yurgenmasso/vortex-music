@@ -82,6 +82,9 @@ fun MosaicHomeView(
     newRelease: List<HomeItem>,
     mood: Mood?,
     personalizedPicks: List<SongsResult>,
+    activeMoodParams: String? = null,
+    activeMoodLabel: String? = null,
+    activeMoodSongs: List<SongsResult> = emptyList(),
     homeViewModel: HomeViewModel,
     navController: NavController,
     onPlayPersonalized: (SongsResult, String) -> Unit,
@@ -95,6 +98,10 @@ fun MosaicHomeView(
     val isDesktop = getPlatform() == Platform.Desktop
     val minCellSize = if (isDesktop) 168.dp else 156.dp
     val bottomPadding = if (isDesktop) DesktopMiniPlayerClearance + 24.dp else 120.dp
+
+    LaunchedEffect(activeMoodParams) {
+        gridState.scrollToItem(0)
+    }
 
     val atTop by remember {
         derivedStateOf {
@@ -114,16 +121,24 @@ fun MosaicHomeView(
         if (shouldPaginate) onLoadMore()
     }
 
-    // Flatten and deduplicate catalog cards without copying large audio entities.
+    // Flatten and deduplicate catalog cards with per-artist cap to avoid repetitive blocks.
+    val isMoodFiltered = !activeMoodParams.isNullOrBlank()
     val catalogCards =
-        remember(homeShelves, newRelease) {
+        remember(homeShelves, newRelease, isMoodFiltered) {
             val seen = HashSet<String>()
+            val artistCounts = HashMap<String, Int>()
             val result = ArrayList<Content>()
-            (homeShelves + newRelease).forEach { shelf ->
+            val sourceShelves = if (isMoodFiltered) homeShelves else (homeShelves + newRelease)
+            sourceShelves.forEach { shelf ->
                 shelf.contents.forEach { content ->
                     if (content != null) {
                         val id = content.videoId ?: content.browseId ?: content.playlistId ?: content.title
-                        if (id.isNotEmpty() && seen.add(id)) {
+                        val artistKey = content.artists?.firstOrNull()?.name?.trim()?.lowercase().orEmpty()
+                        val artistAllowed = artistKey.isEmpty() || (artistCounts[artistKey] ?: 0) < 2
+                        if (id.isNotEmpty() && artistAllowed && seen.add(id)) {
+                            if (artistKey.isNotEmpty()) {
+                                artistCounts[artistKey] = (artistCounts[artistKey] ?: 0) + 1
+                            }
                             result.add(content)
                         }
                     }
@@ -154,7 +169,28 @@ fun MosaicHomeView(
             verticalArrangement = Arrangement.spacedBy(14.dp),
             modifier = Modifier.fillMaxSize(),
         ) {
-            if (personalizedPicks.isNotEmpty()) {
+            if (isMoodFiltered) {
+                if (activeMoodSongs.isNotEmpty()) {
+                    val moodTitle = activeMoodLabel ?: shelfTitlePersonalized
+                    item(
+                        key = "mosaic_header_active_mood",
+                        span = { GridItemSpan(maxLineSpan) },
+                    ) {
+                        MosaicSectionTitle(text = moodTitle)
+                    }
+                    items(
+                        items = activeMoodSongs.take(12),
+                        key = { "mosaic_mood_song_${activeMoodParams}_${it.videoId}" },
+                    ) { song ->
+                        MosaicSongCard(
+                            title = song.title.orEmpty(),
+                            subtitle = song.artists?.map { it.name }?.connectArtists().orEmpty(),
+                            artworkUrl = song.thumbnails?.lastOrNull()?.url,
+                            onClick = { onPlayPersonalized(song, moodTitle) },
+                        )
+                    }
+                }
+            } else if (personalizedPicks.isNotEmpty()) {
                 item(
                     key = "mosaic_header_personalized",
                     span = { GridItemSpan(maxLineSpan) },

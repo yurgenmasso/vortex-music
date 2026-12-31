@@ -109,6 +109,7 @@ import com.maxrave.simpmusic.ui.screen.home.modes.LocalVortexViewMode
 import com.maxrave.simpmusic.ui.screen.home.modes.VortexViewModeSelector
 import com.maxrave.simpmusic.ui.screen.onboarding.MusicTasteOnboardingScreen
 import com.maxrave.simpmusic.ui.screen.player.VortexEqualizerSheet
+import com.maxrave.simpmusic.ui.theme.VORTEX_THEME_TONE_DEFAULT
 import com.maxrave.simpmusic.ui.theme.VortexTheme
 import com.maxrave.simpmusic.ui.theme.VortexThemeSelector
 import com.maxrave.simpmusic.ui.theme.typo
@@ -224,8 +225,8 @@ fun SettingScreen(
     var showThirdPartyLibraries by remember { mutableStateOf(false) }
 
     // Reactive state
-    val currentVortexThemeId by sharedViewModel.vortexTheme.collectAsStateWithLifecycle()
-    val currentVortexTheme = remember(currentVortexThemeId) { VortexTheme.fromId(currentVortexThemeId) }
+    val currentVortexTheme by sharedViewModel.getVortexTheme().collectAsStateWithLifecycle(initialValue = VortexTheme.DARK)
+    val currentVortexTone by sharedViewModel.getVortexThemeTone().collectAsStateWithLifecycle(initialValue = VORTEX_THEME_TONE_DEFAULT)
     val currentViewMode = LocalVortexViewMode.current
     val language by viewModel.language.collectAsStateWithLifecycle()
     val normalizeVolume by viewModel.normalizeVolume.collectAsStateWithLifecycle()
@@ -238,8 +239,8 @@ fun SettingScreen(
     val downloadedCache by viewModel.downloadCache.collectAsStateWithLifecycle()
     val thumbnailCache by viewModel.thumbCacheSize.collectAsStateWithLifecycle()
     val sleepTimerState by sharedViewModel.sleepTimerState.collectAsStateWithLifecycle()
-    val savedFavoriteGenres by sharedViewModel.favoriteGenres.collectAsStateWithLifecycle()
-    val savedFavoriteArtists by sharedViewModel.favoriteArtists.collectAsStateWithLifecycle()
+    val savedFavoriteGenres by sharedViewModel.getFavoriteGenres().collectAsStateWithLifecycle(initialValue = emptyList())
+    val savedFavoriteArtists by sharedViewModel.getFavoriteArtists().collectAsStateWithLifecycle(initialValue = emptyList())
 
     LaunchedEffect(Unit) {
         viewModel.getLanguage()
@@ -400,6 +401,8 @@ fun SettingScreen(
                                     VortexThemeSelector(
                                         selectedTheme = currentVortexTheme,
                                         onSelectTheme = { sharedViewModel.setVortexTheme(it) },
+                                        selectedTone = currentVortexTone,
+                                        onSelectTone = { sharedViewModel.setVortexThemeTone(it) },
                                     )
                                 }
                             }

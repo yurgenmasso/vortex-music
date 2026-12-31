@@ -1846,4 +1846,12 @@ En Vortex Music solo se pueden importar archivos de listas en formato compatible
     <string name="vortex_about_licenses_sub">Licencias de código abierto usadas en esta app</string>
     <string name="normalize_volume_description">Mantén un volumen uniforme entre canciones</string>
     <string name="skip_silent_description">Omitir silencios durante la reproducción</string>
+    <string name="vortex_theme_indigo">Índigo</string>
+    <string name="vortex_theme_wine">Vino</string>
+    <string name="vortex_theme_sand">Arena</string>
+    <string name="vortex_theme_petrol">Petróleo</string>
+    <string name="vortex_theme_graphite">Grafito</string>
+    <string name="vortex_theme_tone_label">Tonalidad</string>
+    <string name="vortex_theme_tone_softer">Más suave</string>
+    <string name="vortex_theme_tone_deeper">Más intenso</string>
 </resources>

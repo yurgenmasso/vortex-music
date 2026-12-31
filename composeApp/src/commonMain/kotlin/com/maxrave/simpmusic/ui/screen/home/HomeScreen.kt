@@ -209,6 +209,7 @@ import com.maxrave.simpmusic.ui.screen.library.LibraryDynamicPlaylistType
 import com.maxrave.simpmusic.ui.theme.ArtworkShape
 import com.maxrave.simpmusic.ui.theme.LocalLiquidGlassEnabled
 import com.maxrave.simpmusic.ui.theme.LocalVortexTheme
+import com.maxrave.simpmusic.ui.theme.LocalVortexThemeTone
 import com.maxrave.simpmusic.ui.theme.VortexThemeQuickSwitcher
 import com.maxrave.simpmusic.ui.theme.desktopPanelDark
 import com.maxrave.simpmusic.ui.theme.typo
@@ -323,6 +324,7 @@ fun HomeScreen(
     val accountInfo by viewModel.accountInfo.collectAsStateWithLifecycle()
     val homeData by viewModel.homeItemList.collectAsStateWithLifecycle()
     val personalizedPicks by viewModel.personalizedPicks.collectAsStateWithLifecycle()
+    val activeMoodSongs by viewModel.activeMoodSongs.collectAsStateWithLifecycle()
     // Any shelf YouTube heads with the listener's own avatar over its title (Listen again is one of
     // several). Home's header already shows the avatar, so those shelves drop it and keep their name
     // and title. Matched on the name rather than on any shelf title, the way the old Welcome back row did.
@@ -740,7 +742,8 @@ fun HomeScreen(
                 label = "Home loading",
             ) { isLoading ->
                 if (!isLoading) {
-                    if ((homeData.isEmpty() || offlineOnly) && currentViewMode != VortexViewMode.DECK) {
+                    val hasHomeContent = homeData.isNotEmpty() || activeMoodSongs.isNotEmpty()
+                    if ((!hasHomeContent || offlineOnly) && currentViewMode != VortexViewMode.DECK) {
                         OfflineErrorState(
                             offlineOnly = offlineOnly,
                             onRetry = if (offlineOnly) viewModel::turnOffOfflineOnly else onRefresh,
@@ -755,6 +758,8 @@ fun HomeScreen(
                         return@Crossfade
                     }
                     val headerTopDp = with(LocalDensity.current) { topAppBarHeightPx.toDp() }
+                    val activeMoodLabel =
+                        homeMoods.firstOrNull { it.second == params }?.first?.let { stringResource(it) }
                     when (currentViewMode) {
                         VortexViewMode.MOSAIC -> {
                             MosaicHomeView(
@@ -763,6 +768,9 @@ fun HomeScreen(
                                 newRelease = newRelease,
                                 mood = moodMomentAndGenre,
                                 personalizedPicks = personalizedPicks,
+                                activeMoodParams = params,
+                                activeMoodLabel = activeMoodLabel,
+                                activeMoodSongs = activeMoodSongs,
                                 homeViewModel = viewModel,
                                 navController = navController,
                                 onPlayPersonalized = { song, title -> viewModel.playPersonalizedSong(song, title) },
@@ -790,6 +798,9 @@ fun HomeScreen(
                                 newRelease = newRelease,
                                 mood = moodMomentAndGenre,
                                 personalizedPicks = personalizedPicks,
+                                activeMoodParams = params,
+                                activeMoodLabel = activeMoodLabel,
+                                activeMoodSongs = activeMoodSongs,
                                 homeViewModel = viewModel,
                                 navController = navController,
                                 onPlayPersonalized = { song, title -> viewModel.playPersonalizedSong(song, title) },
@@ -873,6 +884,8 @@ fun HomeScreen(
                             currentTheme = currentVortexTheme,
                             onSelectMode = { sharedViewModel.setVortexViewMode(it) },
                             onSelectTheme = { sharedViewModel.setVortexTheme(it) },
+                            currentTone = LocalVortexThemeTone.current,
+                            onSelectTone = { sharedViewModel.setVortexThemeTone(it) },
                             onOpenSoundStudio = { showSoundStudioSheet = true },
                         )
                         CreateActions(

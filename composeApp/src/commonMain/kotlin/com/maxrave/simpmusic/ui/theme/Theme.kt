@@ -138,6 +138,7 @@ private fun ColorScheme.withNeutralLightSurfaces(): ColorScheme =
 @Composable
 fun AppTheme(
     vortexTheme: VortexTheme = VortexTheme.DARK,
+    vortexThemeTone: Int = VORTEX_THEME_TONE_DEFAULT,
     themeMode: String = DataStoreManager.THEME_MODE_DARK,
     themeColorSource: String = DataStoreManager.THEME_COLOR_DEFAULT,
     customThemeColor: Color? = null,
@@ -151,13 +152,13 @@ fun AppTheme(
 ) {
     val isDark = vortexTheme.isDark
     val isAmoled = false
-    val colorScheme = vortexTheme.toColorScheme()
+    val colorScheme = vortexTheme.toColorScheme(vortexThemeTone)
     // Immersive screens stay dark even at light theme (see [ForceDarkContent]).
     val forcedDarkScheme =
         if (isDark) {
             colorScheme
         } else {
-            VortexTheme.DARK.toColorScheme()
+            VortexTheme.DARK.toColorScheme(vortexThemeTone)
         }
     SystemBarAppearanceEffect(isDark)
     // Provided outside the theme: typo() below reads them while building the theme's typography.
@@ -170,6 +171,7 @@ fun AppTheme(
                     LocalContentColor provides colorScheme.onSurfaceVariant,
                     LocalIsDarkTheme provides isDark,
                     LocalVortexTheme provides vortexTheme,
+                    LocalVortexThemeTone provides vortexThemeTone,
                     LocalForcedDarkColorScheme provides forcedDarkScheme,
                     LocalAppColorScheme provides colorScheme,
                     LocalAppIsDark provides isDark,

@@ -86,6 +86,9 @@ fun FlowHomeView(
     newRelease: List<HomeItem>,
     mood: Mood?,
     personalizedPicks: List<SongsResult>,
+    activeMoodParams: String? = null,
+    activeMoodLabel: String? = null,
+    activeMoodSongs: List<SongsResult> = emptyList(),
     homeViewModel: HomeViewModel,
     navController: NavController,
     onPlayPersonalized: (SongsResult, String) -> Unit,
@@ -97,6 +100,11 @@ fun FlowHomeView(
     val listState = rememberLazyListState()
     val isDesktop = getPlatform() == Platform.Desktop
     val bottomPadding = if (isDesktop) DesktopMiniPlayerClearance + 24.dp else 120.dp
+    val isMoodFiltered = !activeMoodParams.isNullOrBlank()
+
+    LaunchedEffect(activeMoodParams) {
+        listState.scrollToItem(0)
+    }
 
     val atTop by remember {
         derivedStateOf {
@@ -148,11 +156,38 @@ fun FlowHomeView(
             verticalArrangement = Arrangement.spacedBy(20.dp),
             modifier = Modifier.fillMaxSize(),
         ) {
-            // 1. Recently played / Picked for you
-            if (personalizedPicks.isNotEmpty()) {
-                item(key = "flow_section_recent") {
+            // 1. Active mood songs (when a Mood vertical is selected) OR personalized discovery row (in "All")
+            if (isMoodFiltered) {
+                if (activeMoodSongs.isNotEmpty()) {
+                    val moodTitle = activeMoodLabel ?: personalizedTitle
+                    item(key = "flow_section_active_mood") {
+                        FlowRowSection(title = moodTitle) {
+                            val rowState = rememberLazyListState()
+                            LazyRow(
+                                state = rowState,
+                                modifier = Modifier.mouseDragScroll(rowState),
+                                contentPadding = PaddingValues(horizontal = 16.dp),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                items(
+                                    items = activeMoodSongs.take(MAX_FLOW_ROW_ITEMS),
+                                    key = { "flow_mood_song_${activeMoodParams}_${it.videoId}" },
+                                ) { song ->
+                                    FlowSongTile(
+                                        title = song.title.orEmpty(),
+                                        subtitle = song.artists?.map { it.name }?.connectArtists().orEmpty(),
+                                        artworkUrl = song.thumbnails?.lastOrNull()?.url,
+                                        onClick = { onPlayPersonalized(song, moodTitle) },
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            } else if (personalizedPicks.isNotEmpty()) {
+                item(key = "flow_section_personalized") {
                     FlowRowSection(
-                        title = stringResource(Res.string.recently_played),
+                        title = personalizedTitle,
                     ) {
                         val rowState = rememberLazyListState()
                         LazyRow(
@@ -177,8 +212,8 @@ fun FlowHomeView(
                 }
             }
 
-            // 2. New releases
-            if (newReleaseItems.isNotEmpty()) {
+            // 2. New releases (only in main "All" feed so mood verticals stay focused on that mood)
+            if (!isMoodFiltered && newReleaseItems.isNotEmpty()) {
                 item(key = "flow_section_new_releases") {
                     FlowRowSection(title = stringResource(Res.string.flow_new_releases)) {
                         val rowState = rememberLazyListState()

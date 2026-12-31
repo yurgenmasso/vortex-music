@@ -72,6 +72,9 @@ import com.maxrave.domain.utils.Telemetry
 import com.maxrave.domain.utils.TelemetrySink
 import io.sentry.metrics.SentryMetricsParameters
 import com.maxrave.simpmusic.viewModel.SharedViewModel
+import com.maxrave.common.SELECTED_LANGUAGE
+import com.maxrave.simpmusic.ui.screen.onboarding.VORTEX_DEFAULT_LANGUAGE_CODE
+import com.maxrave.simpmusic.ui.screen.onboarding.VORTEX_LOCALE_INITIALIZED_KEY
 import com.maxrave.simpmusic.viewModel.changeLanguageNative
 import dev.nucleusframework.composenativetray.tray.api.Tray
 import dev.nucleusframework.core.runtime.SingleInstanceManager
@@ -278,10 +281,14 @@ fun runDesktopApp(args: Array<String> = emptyArray()) {
 
     val language =
         runBlocking {
-            getKoin()
-                .get<DataStoreManager>()
-                .language
-                .first()
+            val ds = getKoin().get<DataStoreManager>()
+            if (ds.getString(VORTEX_LOCALE_INITIALIZED_KEY).first() != "true") {
+                ds.putString(SELECTED_LANGUAGE, VORTEX_DEFAULT_LANGUAGE_CODE)
+                ds.putString(VORTEX_LOCALE_INITIALIZED_KEY, "true")
+                VORTEX_DEFAULT_LANGUAGE_CODE
+            } else {
+                ds.language.first().ifBlank { VORTEX_DEFAULT_LANGUAGE_CODE }
+            }
         }
     changeLanguageNative(language)
 

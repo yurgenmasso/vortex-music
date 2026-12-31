@@ -145,6 +145,7 @@ import com.maxrave.simpmusic.ui.screen.player.NowPlayingScreenContent
 import com.maxrave.simpmusic.ui.theme.AppTheme
 import com.maxrave.simpmusic.ui.theme.ForceDarkContent
 import com.maxrave.simpmusic.ui.theme.TextSize
+import com.maxrave.simpmusic.ui.theme.VORTEX_THEME_TONE_DEFAULT
 import com.maxrave.simpmusic.ui.theme.VortexTheme
 import com.maxrave.simpmusic.ui.theme.desktopPanelDark
 import com.maxrave.simpmusic.ui.theme.desktopWindowDark
@@ -240,6 +241,7 @@ fun App(
     val showMixForYouTab = isYouTubeLoggedIn == TRUE
 
     val vortexTheme by viewModel.getVortexTheme().collectAsStateWithLifecycle(VortexTheme.DARK)
+    val vortexThemeTone by viewModel.getVortexThemeTone().collectAsStateWithLifecycle(VORTEX_THEME_TONE_DEFAULT)
     val vortexViewMode by viewModel.getVortexViewMode().collectAsStateWithLifecycle(VortexViewMode.MOSAIC)
     val onboardingDone by viewModel.getOnboardingDone().collectAsStateWithLifecycle(initialValue = null)
     val themeMode by viewModel.getThemeMode().collectAsStateWithLifecycle(DataStoreManager.THEME_MODE_DARK)
@@ -618,6 +620,7 @@ fun App(
 
     AppTheme(
         vortexTheme = vortexTheme,
+        vortexThemeTone = vortexThemeTone,
         themeMode = themeMode,
         themeColorSource = themeColorSource,
         customThemeColor = parseThemeColorHex(customThemeColorHex),

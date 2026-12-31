@@ -43,6 +43,7 @@ import com.maxrave.simpmusic.ui.icon.LibraryMusic
 import com.maxrave.simpmusic.ui.icon.Palette
 import com.maxrave.simpmusic.ui.icon.SimpIcons
 import com.maxrave.simpmusic.ui.icon.Tune
+import com.maxrave.simpmusic.ui.theme.LocalVortexThemeTone
 import com.maxrave.simpmusic.ui.theme.VortexTheme
 import com.maxrave.simpmusic.ui.theme.VortexThemeQuickSwitcher
 import com.maxrave.simpmusic.ui.theme.typo
@@ -75,6 +76,8 @@ fun VortexHeaderModeAndThemeButtons(
     currentTheme: VortexTheme,
     onSelectMode: (VortexViewMode) -> Unit,
     onSelectTheme: (VortexTheme) -> Unit,
+    currentTone: Int = LocalVortexThemeTone.current,
+    onSelectTone: (Int) -> Unit = {},
     onOpenSoundStudio: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
@@ -212,6 +215,8 @@ fun VortexHeaderModeAndThemeButtons(
             VortexThemeQuickSwitcher(
                 selectedTheme = currentTheme,
                 onSelectTheme = onSelectTheme,
+                selectedTone = currentTone,
+                onSelectTone = onSelectTone,
                 showTitle = false,
             )
         }

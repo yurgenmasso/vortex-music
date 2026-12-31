@@ -1885,4 +1885,12 @@ In Vortex Music, only playlist files in our own format can be imported.</string>
     <string name="vortex_about_licenses_sub">Open source licenses used in this app</string>
     <string name="normalize_volume_description">Keep volume consistent across songs</string>
     <string name="skip_silent_description">Skip silent parts during playback</string>
+    <string name="vortex_theme_indigo">Indigo</string>
+    <string name="vortex_theme_wine">Wine</string>
+    <string name="vortex_theme_sand">Sand</string>
+    <string name="vortex_theme_petrol">Petrol</string>
+    <string name="vortex_theme_graphite">Graphite</string>
+    <string name="vortex_theme_tone_label">Tone</string>
+    <string name="vortex_theme_tone_softer">Softer</string>
+    <string name="vortex_theme_tone_deeper">Deeper</string>
 </resources>

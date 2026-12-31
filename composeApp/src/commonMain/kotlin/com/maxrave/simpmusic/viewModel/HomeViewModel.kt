@@ -82,6 +82,11 @@ class HomeViewModel(
     private val _personalizedPicks = MutableStateFlow<List<SongsResult>>(emptyList())
     val personalizedPicks: StateFlow<List<SongsResult>> = _personalizedPicks
 
+    private val _activeMoodSongs = MutableStateFlow<List<SongsResult>>(emptyList())
+    val activeMoodSongs: StateFlow<List<SongsResult>> = _activeMoodSongs
+
+    private var moodSongsJob: Job? = null
+
     private var _homeListState = MutableStateFlow<ListState>(ListState.IDLE)
     val homeListState: StateFlow<ListState> = _homeListState
 
@@ -138,6 +143,153 @@ class HomeViewModel(
         viewModelScope.launch { dataStoreManager.putString(NetworkPrefs.OFFLINE_ONLY, FALSE) }
     }
 
+    private fun primaryArtistKey(song: SongsResult): String =
+        song.artists
+            ?.firstOrNull()
+            ?.name
+            ?.trim()
+            ?.lowercase()
+            .orEmpty()
+
+    private fun diversifySongs(
+        buckets: List<List<SongsResult>>,
+        maxPerArtist: Int = 1,
+        maxTotal: Int = 16,
+    ): List<SongsResult> {
+        val seenIds = HashSet<String>()
+        val seenTitles = HashSet<String>()
+        val artistCounts = HashMap<String, Int>()
+        val result = ArrayList<SongsResult>(maxTotal)
+
+        // Round-robin across buckets so one artist or query never dominates consecutive slots.
+        val maxLen = buckets.maxOfOrNull { it.size } ?: 0
+        for (i in 0 until maxLen) {
+            if (result.size >= maxTotal) break
+            for (bucket in buckets) {
+                if (result.size >= maxTotal) break
+                val song = bucket.getOrNull(i) ?: continue
+                if (song.videoId.isEmpty() || !seenIds.add(song.videoId)) continue
+                val normTitle = song.title?.trim()?.lowercase().orEmpty()
+                if (normTitle.isNotEmpty() && !seenTitles.add(normTitle)) continue
+                val artistKey = primaryArtistKey(song)
+                if (artistKey.isNotEmpty()) {
+                    val count = artistCounts[artistKey] ?: 0
+                    if (count >= maxPerArtist) continue
+                    artistCounts[artistKey] = count + 1
+                }
+                result.add(song)
+            }
+        }
+        return result
+    }
+
+    private fun diversifyHomeShelves(
+        shelves: List<HomeItem>,
+        maxPerArtistPerShelf: Int = 2,
+    ): List<HomeItem> =
+        shelves.mapNotNull { shelf ->
+            val seenIds = HashSet<String>()
+            val artistCounts = HashMap<String, Int>()
+            val diverseContents =
+                shelf.contents.mapNotNull { content ->
+                    if (content == null) return@mapNotNull null
+                    val id = content.videoId ?: content.browseId ?: content.playlistId ?: content.title
+                    if (id.isEmpty() || !seenIds.add(id)) return@mapNotNull null
+                    val artistKey =
+                        content.artists
+                            ?.firstOrNull()
+                            ?.name
+                            ?.trim()
+                            ?.lowercase()
+                            .orEmpty()
+                    if (artistKey.isNotEmpty()) {
+                        val count = artistCounts[artistKey] ?: 0
+                        if (count >= maxPerArtistPerShelf) return@mapNotNull null
+                        artistCounts[artistKey] = count + 1
+                    }
+                    content
+                }
+            if (diverseContents.isEmpty()) null else shelf.copy(contents = diverseContents)
+        }
+
+    private fun moodSearchQueriesFor(
+        params: String,
+        isSpanish: Boolean,
+    ): List<String> =
+        when (params) {
+            HOME_PARAMS_RELAX ->
+                if (isSpanish) listOf("música relax chill acústica", "playlist relajante calma")
+                else listOf("relax chill acoustic music", "calm relaxing playlist")
+
+            HOME_PARAMS_SLEEP ->
+                if (isSpanish) listOf("música para dormir profundamente", "sonidos relajantes dormir piano suave")
+                else listOf("deep sleep ambient music", "peaceful sleep piano instrumental")
+
+            HOME_PARAMS_ENERGIZE ->
+                if (isSpanish) listOf("música energía motivación éxitos", "hits animados buen ritmo")
+                else listOf("energetic upbeat hits mix", "feel good energy music")
+
+            HOME_PARAMS_SAD ->
+                if (isSpanish) listOf("baladas tristes desamor", "canciones melancólicas acústicas")
+                else listOf("sad emotional ballads", "melancholic acoustic songs")
+
+            HOME_PARAMS_ROMANCE ->
+                if (isSpanish) listOf("música romántica amor baladas", "canciones románticas clásicos")
+                else listOf("romantic love songs", "slow romance ballads")
+
+            HOME_PARAMS_FEEL_GOOD ->
+                if (isSpanish) listOf("música alegre buen humor", "éxitos felices positivos")
+                else listOf("feel good happy hits", "uplifting positive songs")
+
+            HOME_PARAMS_WORKOUT ->
+                if (isSpanish) listOf("música gimnasio entrenar cardio", "workout energía motivación")
+                else listOf("workout gym cardio mix", "high energy training hits")
+
+            HOME_PARAMS_PARTY ->
+                if (isSpanish) listOf("música fiesta baile éxitos", "party mix latino electrónica")
+                else listOf("party dance club hits", "weekend party mix")
+
+            HOME_PARAMS_COMMUTE ->
+                if (isSpanish) listOf("música viaje carretera éxitos", "canciones para manejar")
+                else listOf("road trip driving hits", "commute music mix")
+
+            HOME_PARAMS_FOCUS ->
+                if (isSpanish) listOf("música concentración estudiar instrumental", "lo-fi beats estudiar")
+                else listOf("focus study instrumental", "lo-fi beats concentration")
+
+            else -> emptyList()
+        }
+
+    private fun loadMoodSongs(params: String?) {
+        moodSongsJob?.cancel()
+        if (params.isNullOrBlank()) {
+            _activeMoodSongs.value = emptyList()
+            return
+        }
+        _activeMoodSongs.value = emptyList()
+        moodSongsJob =
+            viewModelScope.launch {
+                val lang =
+                    dataStoreManager.getString(SELECTED_LANGUAGE).first()
+                        ?: "es-ES"
+                val isSpanish = lang.startsWith("es", ignoreCase = true)
+                val queries = moodSearchQueriesFor(params, isSpanish)
+                if (queries.isEmpty()) return@launch
+                val buckets = mutableListOf<List<SongsResult>>()
+                for (q in queries) {
+                    runCatching {
+                        val res = searchRepository.getSearchDataSong(q).first { it !is Resource.Error || it.data != null }
+                        if (res is Resource.Success) {
+                            res.data?.take(12)?.let { buckets.add(it) }
+                        }
+                    }
+                }
+                val diverse = diversifySongs(buckets, maxPerArtist = 1, maxTotal = 16)
+                _activeMoodSongs.value =
+                    if (diverse.size >= 6) diverse else diversifySongs(buckets, maxPerArtist = 2, maxTotal = 16)
+            }
+    }
+
     private suspend fun loadPersonalizedPicks(
         genres: List<String>,
         artists: List<String>,
@@ -146,25 +298,37 @@ class HomeViewModel(
             _personalizedPicks.value = emptyList()
             return
         }
+        val lang =
+            dataStoreManager.getString(SELECTED_LANGUAGE).first()
+                ?: "es-ES"
+        val isSpanish = lang.startsWith("es", ignoreCase = true)
         val genreTerms =
             genres.mapNotNull { id ->
                 VORTEX_GENRE_OPTIONS.firstOrNull { it.id == id }?.queryTerm
             }
-        val queries = (artists.take(2) + genreTerms.take(2)).distinct().take(3)
-        val collected = LinkedHashMap<String, SongsResult>()
-        for (q in queries) {
+        // Use onboarding selections as discovery seeds (similar artists, mixes, genre hits)
+        // instead of locking recommendations onto the same 1-3 artists.
+        val discoveryQueries = buildList {
+            genreTerms.take(3).forEach { term ->
+                add(if (isSpanish) "$term éxitos mix" else "$term hits mix")
+            }
+            artists.take(2).forEach { artist ->
+                add(if (isSpanish) "artistas similares a $artist mix" else "artists like $artist radio mix")
+            }
+        }.distinct().take(4)
+
+        val buckets = mutableListOf<List<SongsResult>>()
+        for (q in discoveryQueries) {
             runCatching {
                 val res = searchRepository.getSearchDataSong(q).first { it !is Resource.Error || it.data != null }
                 if (res is Resource.Success) {
-                    res.data?.take(6)?.forEach { song ->
-                        if (song.videoId.isNotEmpty() && !collected.containsKey(song.videoId)) {
-                            collected[song.videoId] = song
-                        }
-                    }
+                    res.data?.take(10)?.let { buckets.add(it) }
                 }
             }
         }
-        _personalizedPicks.value = collected.values.take(15).toList()
+        val strictDiverse = diversifySongs(buckets, maxPerArtist = 1, maxTotal = 15)
+        _personalizedPicks.value =
+            if (strictDiverse.size >= 6) strictDiverse else diversifySongs(buckets, maxPerArtist = 2, maxTotal = 15)
     }
 
     fun playPersonalizedSong(
@@ -324,10 +488,14 @@ class HomeViewModel(
     fun getHomeItemList(params: String? = null) {
         loading.value = true
         _homeListState.value = ListState.LOADING
+        // Clear previous vertical items immediately so switching moods never shows stale content.
+        _homeItemList.value = emptyList()
+        _continuation.value = null
+        loadMoodSongs(params)
         language =
             runBlocking {
                 dataStoreManager.getString(SELECTED_LANGUAGE).first()
-                    ?: SUPPORTED_LANGUAGE.codes.first()
+                    ?: "es-ES"
             }
         regionCode = runBlocking { dataStoreManager.location.first() }
         homeJob?.cancel()
@@ -356,7 +524,7 @@ class HomeViewModel(
                     when (home) {
                         is Resource.Success -> {
                             _continuation.value = home.data?.first
-                            _homeItemList.value = home.data?.second ?: listOf()
+                            _homeItemList.value = diversifyHomeShelves(home.data?.second ?: listOf())
                             _homeBackground.value = home.data?.third
                         }
 
@@ -447,7 +615,7 @@ class HomeViewModel(
                         when (home) {
                             is Resource.Success -> {
                                 _continuation.value = home.data?.first
-                                val newItems = home.data?.second ?: listOf()
+                                val newItems = diversifyHomeShelves(home.data?.second ?: listOf())
                                 _homeItemList.update { it + newItems }
                                 if (home.data?.first.isNullOrEmpty()) {
                                     _homeListState.value = ListState.PAGINATION_EXHAUST
@@ -498,6 +666,7 @@ class HomeViewModel(
     override fun onCleared() {
         super.onCleared()
         homeJob?.cancel()
+        moodSongsJob?.cancel()
     }
 
     companion object {

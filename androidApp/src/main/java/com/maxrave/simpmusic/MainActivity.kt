@@ -180,23 +180,13 @@ class MainActivity : AppCompatActivity() {
         // Check if the migration has already been done or not
         if (getString(FIRST_TIME_MIGRATION) != STATUS_DONE) {
             Logger.d("Locale Key", "onCreate: ${Locale.getDefault().toLanguageTag()}")
-            if (SUPPORTED_LANGUAGE.codes.contains(Locale.getDefault().toLanguageTag())) {
-                Logger.d(
-                    "Contains",
-                    "onCreate: ${
-                        SUPPORTED_LANGUAGE.codes.contains(
-                            Locale.getDefault().toLanguageTag(),
-                        )
-                    }",
-                )
-                putString(SELECTED_LANGUAGE, Locale.getDefault().toLanguageTag())
-                if (SUPPORTED_LOCATION.items.contains(Locale.getDefault().country)) {
-                    putString("location", Locale.getDefault().country)
-                } else {
-                    putString("location", "US")
-                }
+            // Vortex Music opens in Spanish by default on first launch; users can still switch to English in Settings.
+            putString(SELECTED_LANGUAGE, "es-ES")
+            val deviceCountry = Locale.getDefault().country
+            if (SUPPORTED_LOCATION.items.contains(deviceCountry) && !deviceCountry.equals("VN", ignoreCase = true)) {
+                putString("location", deviceCountry)
             } else {
-                putString(SELECTED_LANGUAGE, "en-US")
+                putString("location", "ES")
             }
             // Fetch the selected language from wherever it was stored. In this case its SharedPref
             getString(SELECTED_LANGUAGE)?.let {

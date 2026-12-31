@@ -125,9 +125,13 @@ import com.maxrave.simpmusic.ui.screen.onboarding.VORTEX_ONBOARDING_DONE_KEY
 import com.maxrave.simpmusic.ui.theme.TEXT_SIZE_KEY
 import com.maxrave.simpmusic.ui.theme.TextSize
 import com.maxrave.simpmusic.ui.theme.VORTEX_THEME_KEY
+import com.maxrave.simpmusic.ui.theme.VORTEX_THEME_TONE_KEY
+import com.maxrave.simpmusic.ui.theme.VORTEX_THEME_TONE_MAX
+import com.maxrave.simpmusic.ui.theme.VORTEX_THEME_TONE_MIN
 import com.maxrave.simpmusic.ui.theme.VortexTheme
 import com.maxrave.simpmusic.ui.theme.toTextSize
 import com.maxrave.simpmusic.ui.theme.toVortexTheme
+import com.maxrave.simpmusic.ui.theme.toVortexThemeTone
 import com.maxrave.simpmusic.utils.LyricsPromo
 import com.maxrave.simpmusic.utils.VersionManager
 import com.maxrave.simpmusic.utils.decodeLyricsPromos
@@ -2550,6 +2554,18 @@ class SharedViewModel(
 
     fun getVortexTheme(): Flow<VortexTheme> =
         dataStoreManager.getString(VORTEX_THEME_KEY).map { it.toVortexTheme() }
+
+    fun getVortexThemeTone(): Flow<Int> =
+        dataStoreManager.getString(VORTEX_THEME_TONE_KEY).map { it.toVortexThemeTone() }
+
+    fun setVortexThemeTone(tone: Int) {
+        viewModelScope.launch {
+            dataStoreManager.putString(
+                VORTEX_THEME_TONE_KEY,
+                tone.coerceIn(VORTEX_THEME_TONE_MIN, VORTEX_THEME_TONE_MAX).toString(),
+            )
+        }
+    }
 
     fun getVortexViewMode(): Flow<VortexViewMode> =
         dataStoreManager.getString(VORTEX_VIEW_MODE_KEY).map { it.toVortexViewMode() }

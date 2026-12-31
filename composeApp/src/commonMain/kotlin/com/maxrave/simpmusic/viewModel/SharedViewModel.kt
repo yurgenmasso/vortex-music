@@ -116,6 +116,9 @@ import com.maxrave.simpmusic.expect.isOnUnmeteredNetwork
 import com.maxrave.simpmusic.expect.ui.toByteArray
 import com.maxrave.simpmusic.getPlatform
 import com.maxrave.simpmusic.ui.component.agent.AGENT_PET_KEY
+import com.maxrave.simpmusic.ui.screen.onboarding.VORTEX_FAVORITE_ARTISTS_KEY
+import com.maxrave.simpmusic.ui.screen.onboarding.VORTEX_FAVORITE_GENRES_KEY
+import com.maxrave.simpmusic.ui.screen.onboarding.VORTEX_ONBOARDING_DONE_KEY
 import com.maxrave.simpmusic.ui.theme.TEXT_SIZE_KEY
 import com.maxrave.simpmusic.ui.theme.TextSize
 import com.maxrave.simpmusic.ui.theme.VORTEX_THEME_KEY
@@ -2544,6 +2547,36 @@ class SharedViewModel(
 
     fun getVortexTheme(): Flow<VortexTheme> =
         dataStoreManager.getString(VORTEX_THEME_KEY).map { it.toVortexTheme() }
+
+    fun getOnboardingDone(): Flow<Boolean?> =
+        dataStoreManager.getString(VORTEX_ONBOARDING_DONE_KEY).map { it == "true" }
+
+    fun getFavoriteGenres(): Flow<List<String>> =
+        dataStoreManager.getString(VORTEX_FAVORITE_GENRES_KEY).map { raw ->
+            raw?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() }.orEmpty()
+        }
+
+    fun getFavoriteArtists(): Flow<List<String>> =
+        dataStoreManager.getString(VORTEX_FAVORITE_ARTISTS_KEY).map { raw ->
+            raw?.split("|")?.map { it.trim() }?.filter { it.isNotEmpty() }.orEmpty()
+        }
+
+    fun saveMusicPreferences(
+        genres: List<String>,
+        artists: List<String>,
+    ) {
+        viewModelScope.launch {
+            dataStoreManager.putString(VORTEX_FAVORITE_GENRES_KEY, genres.joinToString(","))
+            dataStoreManager.putString(VORTEX_FAVORITE_ARTISTS_KEY, artists.joinToString("|"))
+            dataStoreManager.putString(VORTEX_ONBOARDING_DONE_KEY, "true")
+        }
+    }
+
+    fun skipOnboarding() {
+        viewModelScope.launch {
+            dataStoreManager.putString(VORTEX_ONBOARDING_DONE_KEY, "true")
+        }
+    }
 
     fun setVortexTheme(theme: VortexTheme) {
         viewModelScope.launch {

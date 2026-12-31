@@ -136,6 +136,7 @@ import com.maxrave.simpmusic.ui.navigation.destination.player.FullscreenDestinat
 import com.maxrave.simpmusic.ui.navigation.destination.search.SearchDestination
 import com.maxrave.simpmusic.ui.navigation.graph.AppNavigationGraph
 import com.maxrave.simpmusic.ui.screen.MiniPlayer
+import com.maxrave.simpmusic.ui.screen.onboarding.MusicTasteOnboardingScreen
 import com.maxrave.simpmusic.ui.screen.other.UnofficialBuildScreen
 import com.maxrave.simpmusic.ui.screen.player.NowPlayingScreen
 import com.maxrave.simpmusic.ui.screen.player.NowPlayingScreenContent
@@ -237,6 +238,7 @@ fun App(
     val showMixForYouTab = isYouTubeLoggedIn == TRUE
 
     val vortexTheme by viewModel.getVortexTheme().collectAsStateWithLifecycle(VortexTheme.DARK)
+    val onboardingDone by viewModel.getOnboardingDone().collectAsStateWithLifecycle(initialValue = null)
     val themeMode by viewModel.getThemeMode().collectAsStateWithLifecycle(DataStoreManager.THEME_MODE_DARK)
     val themeColorSource by viewModel.getThemeColorSource().collectAsStateWithLifecycle(DataStoreManager.THEME_COLOR_DEFAULT)
     val customThemeColorHex by viewModel.getCustomThemeColor().collectAsStateWithLifecycle(DataStoreManager.DEFAULT_THEME_COLOR_HEX)
@@ -623,6 +625,17 @@ fun App(
         textSize = textSize,
     ) {
         // Read inside AppTheme so MaterialTheme reflects the resolved scheme.
+        if (onboardingDone == false) {
+            MusicTasteOnboardingScreen(
+                onComplete = { genres, artists ->
+                    viewModel.saveMusicPreferences(genres, artists)
+                },
+                onSkip = {
+                    viewModel.skipOnboarding()
+                },
+            )
+            return@AppTheme
+        }
         val isLightScheme = MaterialTheme.colorScheme.background.luminance() > 0.5f
 
         // Desktop window & raised panels follow the active VortexTheme so all 4 themes

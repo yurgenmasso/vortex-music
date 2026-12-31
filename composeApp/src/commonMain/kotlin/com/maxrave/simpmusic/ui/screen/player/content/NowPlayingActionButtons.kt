@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import com.maxrave.domain.data.entities.DownloadState
 import com.maxrave.simpmusic.ui.icon.Download
 import com.maxrave.simpmusic.ui.icon.DownloadForOffline
+import com.maxrave.simpmusic.ui.icon.GraphicEq
 import com.maxrave.simpmusic.ui.icon.PlaylistAdd
 import com.maxrave.simpmusic.ui.icon.SimpIcons
 import org.jetbrains.compose.resources.stringResource
@@ -31,6 +32,7 @@ import simpmusic.composeapp.generated.resources.add_to_a_playlist
 import simpmusic.composeapp.generated.resources.download
 import simpmusic.composeapp.generated.resources.downloaded
 import simpmusic.composeapp.generated.resources.downloading
+import simpmusic.composeapp.generated.resources.equalizer
 
 /**
  * Direct Download action button for Now Playing track rows (Android & Desktop).
@@ -107,6 +109,36 @@ internal fun NowPlayingAddToPlaylistButton(
         Icon(
             imageVector = SimpIcons.PlaylistAdd,
             contentDescription = stringResource(Res.string.add_to_a_playlist),
+            tint = tint,
+            modifier = Modifier.size(iconSize),
+        )
+    }
+}
+
+/**
+ * Direct Equalizer (EQ) button for Now Playing track rows (Android & Desktop).
+ */
+@Composable
+internal fun NowPlayingEqualizerButton(
+    onClick: () -> Unit,
+    tint: Color = Color.White,
+    containerColor: Color = Color.Transparent,
+    buttonSize: Dp = 36.dp,
+    iconSize: Dp = 24.dp,
+) {
+    IconButton(
+        onClick = onClick,
+        shape = CircleShape,
+        colors =
+            IconButtonDefaults.iconButtonColors(
+                containerColor = containerColor,
+                contentColor = tint,
+            ),
+        modifier = Modifier.size(buttonSize).clip(CircleShape),
+    ) {
+        Icon(
+            imageVector = SimpIcons.GraphicEq,
+            contentDescription = stringResource(Res.string.equalizer),
             tint = tint,
             modifier = Modifier.size(iconSize),
         )

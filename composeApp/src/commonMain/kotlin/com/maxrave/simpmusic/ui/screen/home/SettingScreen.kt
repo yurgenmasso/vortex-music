@@ -188,6 +188,7 @@ import com.maxrave.simpmusic.ui.component.settingGroupBackground
 import com.maxrave.simpmusic.ui.component.SettingItem
 import com.maxrave.simpmusic.ui.component.LiquidGlassLook
 import com.maxrave.simpmusic.ui.component.summary
+import com.maxrave.simpmusic.ui.screen.onboarding.MusicTasteOnboardingScreen
 import com.maxrave.simpmusic.ui.theme.TextSize
 import com.maxrave.simpmusic.ui.theme.VortexTheme
 import com.maxrave.simpmusic.ui.theme.VortexThemeSelector
@@ -621,6 +622,8 @@ import simpmusic.composeapp.generated.resources.user_interface
 import simpmusic.composeapp.generated.resources.user_token
 import simpmusic.composeapp.generated.resources.version
 import simpmusic.composeapp.generated.resources.version_format
+import simpmusic.composeapp.generated.resources.music_preferences_subtitle
+import simpmusic.composeapp.generated.resources.music_preferences_title
 import simpmusic.composeapp.generated.resources.vortex_account
 import simpmusic.composeapp.generated.resources.vortex_account_coming_soon
 import simpmusic.composeapp.generated.resources.warning
@@ -830,6 +833,9 @@ fun SettingScreen(
     val animatedLyricsBackground by viewModel.animatedLyricsBackground.collectAsStateWithLifecycle()
     val lyricsBackgroundPulse by viewModel.lyricsBackgroundPulse.collectAsStateWithLifecycle()
     val vortexTheme by sharedViewModel.getVortexTheme().collectAsStateWithLifecycle(VortexTheme.DARK)
+    val savedFavoriteGenres by sharedViewModel.getFavoriteGenres().collectAsStateWithLifecycle(emptyList())
+    val savedFavoriteArtists by sharedViewModel.getFavoriteArtists().collectAsStateWithLifecycle(emptyList())
+    var showMusicPreferencesDialog by rememberSaveable { mutableStateOf(false) }
     val themeMode by sharedViewModel.getThemeMode().collectAsStateWithLifecycle(DataStoreManager.THEME_MODE_DARK)
     val themeColorSource by sharedViewModel.getThemeColorSource().collectAsStateWithLifecycle(DataStoreManager.THEME_COLOR_DEFAULT)
     val customThemeColorHex by sharedViewModel.getCustomThemeColor().collectAsStateWithLifecycle(DataStoreManager.DEFAULT_THEME_COLOR_HEX)
@@ -1401,6 +1407,11 @@ fun SettingScreen(
                         title = stringResource(Res.string.vortex_account),
                         subtitle = stringResource(Res.string.vortex_account_coming_soon),
                         onClick = {},
+                    )
+                    SettingItem(
+                        title = stringResource(Res.string.music_preferences_title),
+                        subtitle = stringResource(Res.string.music_preferences_subtitle),
+                        onClick = { showMusicPreferencesDialog = true },
                     )
                     SettingItem(
                         title = stringResource(Res.string.language),
@@ -3297,6 +3308,22 @@ fun SettingScreen(
     )
     if (showBlockedContent) {
         BlockedContentSheet(onDismiss = { showBlockedContent = false }, viewModel = blockedContentViewModel)
+    }
+    if (showMusicPreferencesDialog) {
+        androidx.compose.ui.window.Dialog(
+            onDismissRequest = { showMusicPreferencesDialog = false },
+            properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
+        ) {
+            MusicTasteOnboardingScreen(
+                initialGenres = savedFavoriteGenres.toSet(),
+                initialArtists = savedFavoriteArtists.toSet(),
+                onComplete = { genres, artists ->
+                    sharedViewModel.saveMusicPreferences(genres, artists)
+                    showMusicPreferencesDialog = false
+                },
+                onSkip = { showMusicPreferencesDialog = false },
+            )
+        }
     }
     if (showLyricsSources) {
         LyricsSourcesSheet(onDismiss = { showLyricsSources = false }, viewModel = lyricsSourcesViewModel)

@@ -26,6 +26,16 @@ import com.maxrave.domain.data.entities.SongEntity
 import com.maxrave.domain.data.model.blocked.withoutBlocked
 import com.maxrave.domain.data.model.home.HomeDataCombine
 import com.maxrave.domain.data.model.home.HomeItem
+import com.maxrave.domain.data.model.searchResult.songs.SongsResult
+import com.maxrave.domain.mediaservice.handler.PlaylistType
+import com.maxrave.domain.mediaservice.handler.QueueData
+import com.maxrave.domain.repository.SearchRepository
+import com.maxrave.domain.utils.toTrack
+import com.maxrave.simpmusic.ui.screen.onboarding.VORTEX_FAVORITE_ARTISTS_KEY
+import com.maxrave.simpmusic.ui.screen.onboarding.VORTEX_FAVORITE_GENRES_KEY
+import com.maxrave.simpmusic.ui.screen.onboarding.VORTEX_GENRE_OPTIONS
+import com.maxrave.simpmusic.ui.screen.onboarding.VORTEX_REGION_INITIALIZED_KEY
+import org.koin.core.component.inject
 import com.maxrave.domain.data.model.home.chart.Chart
 import com.maxrave.domain.data.model.mood.Mood
 import com.maxrave.domain.manager.DataStoreManager
@@ -67,6 +77,10 @@ class HomeViewModel(
     private val _homeItemList: MutableStateFlow<List<HomeItem>> =
         MutableStateFlow(arrayListOf())
     val homeItemList: StateFlow<List<HomeItem>> = _homeItemList
+
+    private val searchRepository: SearchRepository by inject()
+    private val _personalizedPicks = MutableStateFlow<List<SongsResult>>(emptyList())
+    val personalizedPicks: StateFlow<List<SongsResult>> = _personalizedPicks
 
     private var _homeListState = MutableStateFlow<ListState>(ListState.IDLE)
     val homeListState: StateFlow<ListState> = _homeListState
@@ -124,15 +138,87 @@ class HomeViewModel(
         viewModelScope.launch { dataStoreManager.putString(NetworkPrefs.OFFLINE_ONLY, FALSE) }
     }
 
-    init {
-        if (runBlocking { dataStoreManager.cookie.first() }.isEmpty() &&
-            runBlocking {
-                dataStoreManager.shouldShowLogInRequiredAlert.first() == TRUE
-            }
-        ) {
-            _showLogInAlert.update { true }
+    private suspend fun loadPersonalizedPicks(
+        genres: List<String>,
+        artists: List<String>,
+    ) {
+        if (genres.isEmpty() && artists.isEmpty()) {
+            _personalizedPicks.value = emptyList()
+            return
         }
+        val genreTerms =
+            genres.mapNotNull { id ->
+                VORTEX_GENRE_OPTIONS.firstOrNull { it.id == id }?.queryTerm
+            }
+        val queries = (artists.take(2) + genreTerms.take(2)).distinct().take(3)
+        val collected = LinkedHashMap<String, SongsResult>()
+        for (q in queries) {
+            runCatching {
+                val res = searchRepository.getSearchDataSong(q).first { it !is Resource.Error || it.data != null }
+                if (res is Resource.Success) {
+                    res.data?.take(6)?.forEach { song ->
+                        if (song.videoId.isNotEmpty() && !collected.containsKey(song.videoId)) {
+                            collected[song.videoId] = song
+                        }
+                    }
+                }
+            }
+        }
+        _personalizedPicks.value = collected.values.take(15).toList()
+    }
+
+    fun playPersonalizedSong(
+        song: SongsResult,
+        playlistTitle: String,
+    ) {
+        val track = song.toTrack()
+        setQueueData(
+            QueueData.Data(
+                listTracks = arrayListOf(track),
+                firstPlayedTrack = track,
+                playlistId = "RDAMVM${track.videoId}",
+                playlistName = playlistTitle,
+                playlistType = PlaylistType.RADIO,
+                continuation = null,
+            ),
+        )
+        loadMediaItem(track, type = com.maxrave.common.Config.SONG_CLICK)
+    }
+
+    init {
         homeJob = Job()
+        viewModelScope.launch {
+            if (dataStoreManager.getString(VORTEX_REGION_INITIALIZED_KEY).first() != "true") {
+                val currentLoc = dataStoreManager.location.first()
+                if (currentLoc.isBlank() || currentLoc.equals("VN", ignoreCase = true)) {
+                    val deviceRegion =
+                        runCatching {
+                            androidx.compose.ui.text.intl.Locale.current.region.uppercase()
+                        }.getOrNull().orEmpty()
+                    val defaultRegion =
+                        if (deviceRegion.length == 2 && deviceRegion != "VN") {
+                            deviceRegion
+                        } else {
+                            "ES"
+                        }
+                    dataStoreManager.setLocation(defaultRegion)
+                    dataStoreManager.setChartKey(defaultRegion)
+                }
+                dataStoreManager.putString(VORTEX_REGION_INITIALIZED_KEY, "true")
+            }
+        }
+        viewModelScope.launch {
+            combine(
+                dataStoreManager.getString(VORTEX_FAVORITE_GENRES_KEY),
+                dataStoreManager.getString(VORTEX_FAVORITE_ARTISTS_KEY),
+            ) { genresRaw, artistsRaw ->
+                val genres = genresRaw?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() }.orEmpty()
+                val artists = artistsRaw?.split("|")?.map { it.trim() }?.filter { it.isNotEmpty() }.orEmpty()
+                genres to artists
+            }.distinctUntilChanged().collect { (genres, artists) ->
+                loadPersonalizedPicks(genres, artists)
+            }
+        }
         viewModelScope.launch {
             dataStoreManager.getString(NetworkPrefs.OFFLINE_ONLY).map { it == TRUE }.distinctUntilChanged().collect { on ->
                 val wasOn = _offlineOnly.value

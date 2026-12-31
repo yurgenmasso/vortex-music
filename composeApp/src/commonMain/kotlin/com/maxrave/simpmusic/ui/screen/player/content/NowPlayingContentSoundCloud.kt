@@ -735,12 +735,18 @@ private fun NowPlayingSoundCloudLayout(
                     tint = if (state.controllerState.isLiked) colors.primary else colors.onSurface,
                     onClick = { actions.onUIEvent(UIEvent.ToggleLike) },
                 )
+                NowPlayingEqualizerButton(
+                    onClick = actions.onShowEqualizer,
+                    tint = colors.onSurface,
+                    buttonSize = 38.dp,
+                    iconSize = 20.dp,
+                )
                 NowPlayingDownloadButton(
                     downloadState = state.downloadState,
                     onClick = actions.onToggleDownload,
                     tint = colors.onSurface,
-                    buttonSize = 40.dp,
-                    iconSize = 22.dp,
+                    buttonSize = 38.dp,
+                    iconSize = 20.dp,
                 )
                 NowPlayingAddToPlaylistButton(
                     onClick = actions.onShowAddToPlaylist,

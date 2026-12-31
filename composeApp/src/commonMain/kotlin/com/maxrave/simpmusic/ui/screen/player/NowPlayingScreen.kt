@@ -482,6 +482,9 @@ fun NowPlayingScreenContent(
     var showAddToPlaylistDirectly by rememberSaveable {
         mutableStateOf(false)
     }
+    var showEqualizerSheet by rememberSaveable {
+        mutableStateOf(false)
+    }
 
     var shouldShowToolbar by remember {
         mutableStateOf(false)
@@ -766,6 +769,7 @@ fun NowPlayingScreenContent(
             onShowInfo = { showInfoBottomSheet = true },
             onShowAddToPlaylist = { showAddToPlaylistDirectly = true },
             onToggleDownload = { sharedViewModel.toggleDownloadCurrentSong() },
+            onShowEqualizer = { showEqualizerSheet = true },
             onShowComments = {
                 commentDraft = ""
                 showCommentsSheet = true
@@ -1028,6 +1032,13 @@ fun NowPlayingScreenContent(
                 showAddToPlaylistDirectly = false
             },
             videoId = uiState.songUIState.videoId,
+        )
+    }
+
+    if (showEqualizerSheet) {
+        VortexEqualizerSheet(
+            onDismiss = { showEqualizerSheet = false },
+            sharedViewModel = sharedViewModel,
         )
     }
 

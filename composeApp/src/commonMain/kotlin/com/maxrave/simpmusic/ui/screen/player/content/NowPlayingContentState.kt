@@ -207,6 +207,8 @@ class NowPlayingContentActions(
     val onShowAddToPlaylist: () -> Unit,
     /** Downloads or removes the download of the currently playing song. */
     val onToggleDownload: () -> Unit = {},
+    /** Opens the Winamp-style Equalizer modal sheet. */
+    val onShowEqualizer: () -> Unit = {},
     /** Opens the comments sheet for the track playing. */
     val onShowComments: () -> Unit,
     /** Opens the comments sheet with [draft] already in its box (the SoundCloud style's emoji). */

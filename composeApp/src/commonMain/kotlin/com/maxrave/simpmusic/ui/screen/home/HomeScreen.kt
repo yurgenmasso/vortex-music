@@ -137,6 +137,7 @@ import com.maxrave.domain.extension.now
 import com.maxrave.domain.manager.DataStoreManager.Values.TRUE
 import com.maxrave.domain.utils.toSongEntity
 import com.maxrave.domain.utils.toTrack
+import com.maxrave.domain.utils.connectArtists
 import com.maxrave.logger.Logger
 import com.maxrave.simpmusic.Platform
 import com.maxrave.simpmusic.expect.openUrl
@@ -255,6 +256,7 @@ import simpmusic.composeapp.generated.resources.mood
 import simpmusic.composeapp.generated.resources.notification
 import simpmusic.composeapp.generated.resources.help_and_feedback
 import simpmusic.composeapp.generated.resources.party
+import simpmusic.composeapp.generated.resources.personalized_for_you
 import simpmusic.composeapp.generated.resources.play_all
 import simpmusic.composeapp.generated.resources.quick_picks
 import simpmusic.composeapp.generated.resources.relax
@@ -311,6 +313,7 @@ fun HomeScreen(
     val isScrollingUp by scrollState.isScrollingUp()
     val accountInfo by viewModel.accountInfo.collectAsStateWithLifecycle()
     val homeData by viewModel.homeItemList.collectAsStateWithLifecycle()
+    val personalizedPicks by viewModel.personalizedPicks.collectAsStateWithLifecycle()
     // Any shelf YouTube heads with the listener's own avatar over its title (Listen again is one of
     // several). Home's header already shows the avatar, so those shelves drop it and keep their name
     // and title. Matched on the name rather than on any shelf title, the way the old Welcome back row did.
@@ -480,29 +483,12 @@ fun HomeScreen(
             }
         }
     }
-    LaunchedEffect(openAppTime, shareLyricsPermissions) {
-        Logger.w("HomeScreen", "openAppTime: $openAppTime, shareLyricsPermissions: $shareLyricsPermissions")
-        if (openAppTime >= 10 && openAppTime % 10 == 0 && openAppTime <= 50) {
-            showReviewDialog = true
-        } else if ((openAppTime == 1 || openAppTime % 15 == 0) && openAppTime <= 60 && !shareLyricsPermissions) {
-            showRequestShareLyricsPermissions = true
-        } else if (openAppTime == 5) {
-            // Blog promo: one-shot after 5 app opens, bump key suffix to re-promote later
-            if (sharedViewModel.getString(BLOG_PROMO_KEY) != "true") {
-                showBlogPromoDialog = true
-            }
-        } else if (openAppTime % 10 == 6 &&
-            openAppTime <= 46 &&
-            sharedViewModel.getString(FOOTGUNS_STAR_KEY) != "true"
-        ) {
-            // kotlin-footguns star prompt: 6, 16, 26, 36, 46 - one open after each review milestone,
-            // and clear of the share-lyrics (15, 45) and blog-promo (5) milestones
-            showFootgunsDialog = true
-        } else {
-            showReviewDialog = false
-            showFootgunsDialog = false
-            showRequestShareLyricsPermissions = false
-        }
+    // All upstream developer promo/review/blog/share-lyrics popups are disabled in Vortex Music.
+    LaunchedEffect(openAppTime) {
+        showReviewDialog = false
+        showFootgunsDialog = false
+        showBlogPromoDialog = false
+        showRequestShareLyricsPermissions = false
     }
 
     val shouldStartPaginate =
@@ -818,6 +804,66 @@ fun HomeScreen(
                                                 with(LocalDensity.current) { topAppBarHeightPx.toDp() } + 8.dp,
                                             ),
                                         )
+                                        if (personalizedPicks.isNotEmpty()) {
+                                            val shelfTitle = stringResource(Res.string.personalized_for_you)
+                                            Column(
+                                                modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
+                                                verticalArrangement = Arrangement.spacedBy(10.dp),
+                                            ) {
+                                                Text(
+                                                    text = shelfTitle,
+                                                    style = typo().titleLarge,
+                                                    color = MaterialTheme.colorScheme.onBackground,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                )
+                                                LazyRow(
+                                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                                ) {
+                                                    items(personalizedPicks, key = { "vp_${it.videoId}" }) { song ->
+                                                        Column(
+                                                            modifier =
+                                                                Modifier
+                                                                    .width(136.dp)
+                                                                    .clip(RoundedCornerShape(10.dp))
+                                                                    .clickable {
+                                                                        viewModel.playPersonalizedSong(song, shelfTitle)
+                                                                    },
+                                                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                                                        ) {
+                                                            AsyncImage(
+                                                                model =
+                                                                    ImageRequest
+                                                                        .Builder(LocalPlatformContext.current)
+                                                                        .data(song.thumbnails?.lastOrNull()?.url)
+                                                                        .crossfade(true)
+                                                                        .build(),
+                                                                contentDescription = song.title,
+                                                                contentScale = ContentScale.Crop,
+                                                                modifier =
+                                                                    Modifier
+                                                                        .size(136.dp)
+                                                                        .clip(ArtworkShape),
+                                                            )
+                                                            Text(
+                                                                text = song.title.orEmpty(),
+                                                                style = typo().bodyMedium,
+                                                                color = MaterialTheme.colorScheme.onBackground,
+                                                                maxLines = 1,
+                                                                overflow = TextOverflow.Ellipsis,
+                                                            )
+                                                            Text(
+                                                                text = song.artists?.map { it.name }?.connectArtists().orEmpty(),
+                                                                style = typo().bodySmall,
+                                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                                maxLines = 1,
+                                                                overflow = TextOverflow.Ellipsis,
+                                                            )
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
                                     }
                                     // Android drops the 8dp over each section's title: the list's own 8dp
                                     // spacing already separates it from the shelf above.

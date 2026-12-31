@@ -126,6 +126,7 @@ import com.maxrave.simpmusic.ui.screen.player.content.CrossfadeLabel
 import com.maxrave.simpmusic.ui.screen.player.content.HandoverHalo
 import com.maxrave.simpmusic.ui.screen.player.content.NowPlayingAddToPlaylistButton
 import com.maxrave.simpmusic.ui.screen.player.content.NowPlayingDownloadButton
+import com.maxrave.simpmusic.ui.screen.player.content.NowPlayingEqualizerButton
 import com.maxrave.simpmusic.ui.screen.player.content.NowPlayingContentActions
 import com.maxrave.simpmusic.ui.screen.player.content.NowPlayingContentState
 import com.maxrave.simpmusic.ui.screen.player.content.YouTubeLikedGlyph
@@ -382,12 +383,18 @@ internal fun AppleMusicHeaderActions(
                 YouTubeLikedGlyph(liked = state.likeStatus, pending = state.youTubeLikePending, videoId = state.videoId, tint = Color.White)
             }
         }
+        NowPlayingEqualizerButton(
+            onClick = actions.onShowEqualizer,
+            tint = Color.White,
+            buttonSize = 30.dp,
+            iconSize = 20.dp,
+        )
         NowPlayingDownloadButton(
             downloadState = state.downloadState,
             onClick = actions.onToggleDownload,
             tint = Color.White,
-            buttonSize = 32.dp,
-            iconSize = 22.dp,
+            buttonSize = 30.dp,
+            iconSize = 20.dp,
         )
         NowPlayingAddToPlaylistButton(
             onClick = actions.onShowAddToPlaylist,

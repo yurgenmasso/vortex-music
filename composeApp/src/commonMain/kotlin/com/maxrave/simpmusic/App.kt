@@ -281,8 +281,8 @@ fun App(
     val otherAppDialogOpen =
         shouldShowUpdateDialog || showNotificationPermissionDialog ||
             showDesktopNotificationPermissionDialog || sleepTimerState.isDone
-    val showYouTubeSessionExpiredDialog = youTubeSessionExpired && !otherAppDialogOpen
-    val appDialogOpen = otherAppDialogOpen || showYouTubeSessionExpiredDialog
+    val showYouTubeSessionExpiredDialog = false
+    val appDialogOpen = otherAppDialogOpen
     val tipCoordinator = koinInject<FeatureTipCoordinator>()
     LaunchedEffect(appDialogOpen) { tipCoordinator.setHold("app_dialog", appDialogOpen) }
 
@@ -523,14 +523,9 @@ fun App(
         }
     }
 
+    // Upstream update checker disabled for Vortex Music.
     LaunchedEffect(updateData) {
-        val response = updateData ?: return@LaunchedEffect
-        // Only a NEWER release is offered. This used to compare the tags for inequality, which told a
-        // build ahead of the latest release (dev, beta) to "update" back down to it, and told every
-        // F-Droid-channel user to update on each launch: that channel's tag carries no leading "v".
-        if (viewModel.showedUpdateDialog && VersionManager.isBehind(response.tagName)) {
-            shouldShowUpdateDialog = true
-        }
+        shouldShowUpdateDialog = false
     }
 
     val navBackStackEntry by navController.currentBackStackEntryAsState()

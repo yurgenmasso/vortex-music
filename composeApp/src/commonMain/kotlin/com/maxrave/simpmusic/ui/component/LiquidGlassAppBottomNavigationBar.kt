@@ -30,6 +30,8 @@ import com.maxrave.simpmusic.ui.icon.LibraryMusic
 import com.maxrave.simpmusic.ui.icon.Search
 import com.maxrave.simpmusic.ui.icon.Sensors
 import com.maxrave.simpmusic.ui.icon.SimpIcons
+import com.maxrave.simpmusic.ui.icon.VortexAi
+import com.maxrave.simpmusic.ui.navigation.destination.ai.AiDestination
 import com.maxrave.simpmusic.ui.navigation.destination.audiobooks.AudiobooksDestination
 import com.maxrave.simpmusic.ui.navigation.destination.home.AnalyticsDestination
 import com.maxrave.simpmusic.ui.navigation.destination.home.HomeDestination
@@ -39,6 +41,7 @@ import com.maxrave.simpmusic.ui.navigation.destination.search.SearchDestination
 import com.maxrave.simpmusic.viewModel.SharedViewModel
 import org.jetbrains.compose.resources.StringResource
 import simpmusic.composeapp.generated.resources.Res
+import simpmusic.composeapp.generated.resources.ai_tab
 import simpmusic.composeapp.generated.resources.analytics
 import simpmusic.composeapp.generated.resources.audiobooks
 import simpmusic.composeapp.generated.resources.home
@@ -139,6 +142,18 @@ sealed class BottomNavScreen(
         icon = {
             Icon(
                 imageVector = SimpIcons.Audiobooks,
+                contentDescription = null,
+            )
+        },
+    )
+
+    data object Ai : BottomNavScreen(
+        ordinal = 6,
+        destination = AiDestination,
+        title = Res.string.ai_tab,
+        icon = {
+            Icon(
+                imageVector = SimpIcons.VortexAi,
                 contentDescription = null,
             )
         },

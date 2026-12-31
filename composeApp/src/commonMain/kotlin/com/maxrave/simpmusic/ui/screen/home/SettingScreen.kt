@@ -621,6 +621,8 @@ import simpmusic.composeapp.generated.resources.user_interface
 import simpmusic.composeapp.generated.resources.user_token
 import simpmusic.composeapp.generated.resources.version
 import simpmusic.composeapp.generated.resources.version_format
+import simpmusic.composeapp.generated.resources.vortex_account
+import simpmusic.composeapp.generated.resources.vortex_account_coming_soon
 import simpmusic.composeapp.generated.resources.warning
 import simpmusic.composeapp.generated.resources.weekly
 import simpmusic.composeapp.generated.resources.what_segments_will_be_skipped
@@ -1396,12 +1398,9 @@ fun SettingScreen(
             item(key = "content") {
                 SettingGroup(title = stringResource(Res.string.content)) {
                     SettingItem(
-                        title = stringResource(Res.string.youtube_account),
-                        subtitle = stringResource(Res.string.manage_your_youtube_accounts),
-                        onClick = {
-                            viewModel.getAllGoogleAccount()
-                            showYouTubeAccountDialog = true
-                        },
+                        title = stringResource(Res.string.vortex_account),
+                        subtitle = stringResource(Res.string.vortex_account_coming_soon),
+                        onClick = {},
                     )
                     SettingItem(
                         title = stringResource(Res.string.language),
@@ -3265,96 +3264,6 @@ fun SettingScreen(
                         subtitle = stringResource(Res.string.version_format, VersionManager.getVersionName()),
                         onClick = {
                             navController.navigate(CreditDestination)
-                        },
-                    )
-                    SettingItem(
-                        title = stringResource(Res.string.auto_check_for_update),
-                        subtitle = stringResource(Res.string.auto_check_for_update_description),
-                        switch = (autoCheckUpdate to { viewModel.setAutoCheckUpdate(it) }),
-                    )
-                    // Only builds that can report have the switch: FOSS installs no sink.
-                    if (Telemetry.isAvailable) {
-                        SettingItem(
-                            title = stringResource(Res.string.usage_statistics),
-                            subtitle = stringResource(Res.string.usage_statistics_description),
-                            switch = (usageStatistics to { viewModel.setUsageStatistics(it) }),
-                        )
-                    }
-                    SettingItem(
-                        title = stringResource(Res.string.update_channel),
-                        subtitle =
-                            if (updateChannel == DataStoreManager.FDROID) {
-                                "F-Droid"
-                            } else {
-                                "SimpMusic GitHub Release"
-                            },
-                        onClick = {
-                            viewModel.setAlertData(
-                                SettingAlertState(
-                                    title = runBlocking { getString(Res.string.update_channel) },
-                                    selectOne =
-                                        SettingAlertState.SelectData(
-                                            listSelect =
-                                                listOf(
-                                                    (updateChannel == DataStoreManager.FDROID) to "F-Droid",
-                                                    (updateChannel == DataStoreManager.GITHUB) to "SimpMusic GitHub Release",
-                                                ),
-                                        ),
-                                    confirm =
-                                        runBlocking { getString(Res.string.change) } to { state ->
-                                            viewModel.setUpdateChannel(
-                                                when (state.selectOne?.getSelected()) {
-                                                    "F-Droid" -> DataStoreManager.FDROID
-                                                    "SimpMusic GitHub Release" -> DataStoreManager.GITHUB
-                                                    else -> DataStoreManager.GITHUB
-                                                },
-                                            )
-                                        },
-                                    dismiss = runBlocking { getString(Res.string.cancel) },
-                                ),
-                            )
-                        },
-                    )
-                    SettingItem(
-                        title = stringResource(Res.string.check_for_update),
-                        subtitle = checkForUpdateSubtitle,
-                        onClick = {
-                            sharedViewModel.checkForUpdate()
-                        },
-                    )
-                    SettingItem(
-                        title = stringResource(Res.string.author),
-                        subtitle = stringResource(Res.string.maxrave_dev),
-                        onClick = {
-                            uriHandler.openUri("https://github.com/maxrave-dev")
-                        },
-                    )
-                    SettingItem(
-                        title = stringResource(Res.string.follow_me_on_x),
-                        subtitle = "@maxrave_dev",
-                        onClick = {
-                            uriHandler.openUri("https://x.com/maxrave_dev")
-                        },
-                    )
-                    SettingItem(
-                        title = stringResource(Res.string.developer_blog),
-                        subtitle = stringResource(Res.string.developer_blog_tagline),
-                        onClick = {
-                            uriHandler.openUri("https://www.simpmusic.org/blogs")
-                        },
-                    )
-                    if (getPlatform() == Platform.Android || getPlatform() == Platform.iOS) {
-                        SettingItem(
-                            title = stringResource(Res.string.blog_notification_title),
-                            subtitle = stringResource(Res.string.blog_notification_description),
-                            switch = (blogNotificationEnabled to { viewModel.setBlogNotificationEnabled(it) }),
-                        )
-                    }
-                    SettingItem(
-                        title = stringResource(Res.string.buy_me_a_coffee),
-                        subtitle = stringResource(Res.string.donation),
-                        onClick = {
-                            uriHandler.openUri("https://github.com/sponsors/maxrave-dev")
                         },
                     )
                     SettingItem(

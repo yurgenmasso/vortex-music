@@ -58,6 +58,7 @@ import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.compose.currentBackStackEntryAsState
 import com.maxrave.simpmusic.extension.greyScale
+import com.maxrave.simpmusic.ui.navigation.destination.ai.AiDestination
 import com.maxrave.simpmusic.ui.navigation.destination.audiobooks.AudiobooksDestination
 import com.maxrave.simpmusic.ui.navigation.destination.home.AnalyticsDestination
 import com.maxrave.simpmusic.ui.navigation.destination.home.HomeDestination
@@ -96,6 +97,7 @@ fun AppBottomNavigationBar(
             BottomNavScreen.MixForYou.takeIf { showMixForYouTab },
             BottomNavScreen.Analytics.takeIf { showAnalyticsTab },
             BottomNavScreen.Audiobooks,
+            BottomNavScreen.Ai,
             BottomNavScreen.Library,
             BottomNavScreen.Search,
         )
@@ -108,6 +110,7 @@ fun AppBottomNavigationBar(
                 is AnalyticsDestination -> BottomNavScreen.Analytics.ordinal
                 is MixForYouDestination -> BottomNavScreen.MixForYou.ordinal
                 is AudiobooksDestination -> BottomNavScreen.Audiobooks.ordinal
+                is AiDestination -> BottomNavScreen.Ai.ordinal
                 else -> BottomNavScreen.Home.ordinal // Default to Home if not recognized
             },
         )
@@ -426,6 +429,7 @@ fun AppNavigationRail(
             BottomNavScreen.MixForYou.takeIf { showMixForYouTab },
             BottomNavScreen.Analytics.takeIf { showAnalyticsTab },
             BottomNavScreen.Audiobooks,
+            BottomNavScreen.Ai,
             BottomNavScreen.Library,
             BottomNavScreen.Search,
         )
@@ -438,6 +442,7 @@ fun AppNavigationRail(
                 is AnalyticsDestination -> BottomNavScreen.Analytics.ordinal
                 is MixForYouDestination -> BottomNavScreen.MixForYou.ordinal
                 is AudiobooksDestination -> BottomNavScreen.Audiobooks.ordinal
+                is AiDestination -> BottomNavScreen.Ai.ordinal
                 else -> BottomNavScreen.Home.ordinal // Default to Home if not recognized
             },
         )

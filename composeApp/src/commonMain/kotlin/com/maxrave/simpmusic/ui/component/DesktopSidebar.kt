@@ -184,6 +184,7 @@ fun DesktopSidebar(
             BottomNavScreen.MixForYou.takeIf { showMixForYouTab },
             BottomNavScreen.Analytics.takeIf { showAnalyticsTab },
             BottomNavScreen.Audiobooks,
+            BottomNavScreen.Ai,
             BottomNavScreen.Search,
         )
     var selectedIndex by rememberSaveable { mutableIntStateOf(BottomNavScreen.Home.ordinal) }

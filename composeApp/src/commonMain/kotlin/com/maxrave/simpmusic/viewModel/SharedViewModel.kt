@@ -251,37 +251,9 @@ class SharedViewModel(
      * app comes on screen, not from init: a widget can create this ViewModel long before that, maybe offline.
      */
     fun checkYouTubeSession() {
-        if (youTubeSessionChecked) return
+        // YouTube account prompts are disabled in Vortex Music.
         youTubeSessionChecked = true
-        viewModelScope.launch {
-            // Straight from DataStore: the YouTube client gets the same values later, from its own startup collectors.
-            val signIn =
-                combine(
-                    dataStoreManager.loggedIn,
-                    dataStoreManager.cookie,
-                    dataStoreManager.authUser,
-                    dataStoreManager.pageId,
-                ) { loggedIn, cookie, authUser, pageId ->
-                    Triple(cookie, authUser, pageId).takeIf { loggedIn == TRUE && cookie.isNotBlank() }
-                }
-            val checked = signIn.first()
-            val response =
-                checked?.let { (cookie, authUser, pageId) ->
-                    accountRepository.isYouTubeSessionValid(cookie, authUser, pageId.ifEmpty { null }).first()
-                }
-            // Signed out, no answer, or one about an account no longer in use: ask again the next time on screen.
-            if (response !is Resource.Success || signIn.first() != checked) {
-                youTubeSessionChecked = false
-                return@launch
-            }
-            if (response.data == false) {
-                _youTubeSessionExpired.value = true
-                // The notice is about this sign-in only: gone once the user has signed in again or switched account.
-                // OrNull: an iOS restore closes DataStore, which ends this flow without a change.
-                signIn.firstOrNull { it != checked }
-                _youTubeSessionExpired.value = false
-            }
-        }
+        _youTubeSessionExpired.value = false
     }
 
     private var _liked: MutableStateFlow<Boolean> = MutableStateFlow(false)
@@ -1811,51 +1783,10 @@ class SharedViewModel(
     val updateResponse: StateFlow<UpdateData?> = _updateResponse
 
     fun checkForUpdate() {
-        // Raised before the coroutine starts, so Home's launch banner, which reads it right after
-        // startup, can never miss a check that is already under way but not yet marked.
-        _isCheckingUpdate.value = true
-        viewModelScope.launch {
-            val updateChannel = dataStoreManager.updateChannel.first()
-            dataStoreManager.putString(
-                "CheckForUpdateAt",
-                com.maxrave.simpmusic.extension.currentTimeMillisNow().toString(),
-            )
-            if (updateChannel == DataStoreManager.GITHUB) {
-                updateRepository.checkForGithubReleaseUpdate().collectLatest { response ->
-                    val data = response.data
-                    when (response) {
-                        is Resource.Success if (data != null) -> {
-                            _updateResponse.value = data
-                            showedUpdateDialog = true
-                        }
-
-                        else -> {
-                            log("Check for update error: ${response.message}", LogLevel.WARN)
-                        }
-                    }
-                    _isCheckingUpdate.value = false
-                }
-            } else if (updateChannel == DataStoreManager.FDROID) {
-                updateRepository.checkForFdroidUpdate().collectLatest { response ->
-                    val data = response.data
-                    when (response) {
-                        is Resource.Success if (data != null) -> {
-                            _updateResponse.value = data
-                            showedUpdateDialog = true
-                        }
-
-                        else -> {
-                            log("Check for update error: ${response.message}", LogLevel.WARN)
-                        }
-                    }
-                    _isCheckingUpdate.value = false
-                }
-            }
-        }.invokeOnCompletion {
-            // Also for a channel neither branch handles, and for a check that throws: the launch
-            // banner waits for this flag, so it must never stay raised.
-            _isCheckingUpdate.value = false
-        }
+        // Upstream SimpMusic update checks are disabled in Vortex Music.
+        _isCheckingUpdate.value = false
+        _updateResponse.value = null
+        showedUpdateDialog = false
     }
 
     /**

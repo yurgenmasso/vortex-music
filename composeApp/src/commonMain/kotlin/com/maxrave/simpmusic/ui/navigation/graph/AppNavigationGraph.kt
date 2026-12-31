@@ -39,6 +39,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import com.maxrave.simpmusic.Platform
 import com.maxrave.simpmusic.getPlatform
+import com.maxrave.simpmusic.ui.navigation.destination.ai.AiDestination
 import com.maxrave.simpmusic.ui.navigation.destination.audiobooks.AudiobooksDestination
 import com.maxrave.simpmusic.ui.navigation.destination.home.AnalyticsDestination
 import com.maxrave.simpmusic.ui.navigation.destination.home.HomeDestination
@@ -48,6 +49,7 @@ import com.maxrave.simpmusic.ui.navigation.destination.library.LibraryDestinatio
 import com.maxrave.simpmusic.ui.navigation.destination.library.MixForYouDestination
 import com.maxrave.simpmusic.ui.navigation.destination.player.FullscreenDestination
 import com.maxrave.simpmusic.ui.navigation.destination.search.SearchDestination
+import com.maxrave.simpmusic.ui.screen.ai.AiScreen
 import com.maxrave.simpmusic.ui.screen.audiobooks.AudiobooksScreen
 import com.maxrave.simpmusic.ui.screen.home.HomeScreen
 import com.maxrave.simpmusic.ui.screen.home.analytics.AnalyticsScreen
@@ -121,6 +123,11 @@ fun AppNavigationGraph(
         }
         screen<AudiobooksDestination> {
             AudiobooksScreen(
+                innerPadding = innerPadding,
+            )
+        }
+        screen<AiDestination> {
+            AiScreen(
                 innerPadding = innerPadding,
             )
         }

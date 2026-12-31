@@ -67,6 +67,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import com.maxrave.domain.data.player.GenericMediaItem
 import com.maxrave.logger.Logger
 import com.maxrave.simpmusic.expect.ui.PlatformBackdrop
+import com.maxrave.simpmusic.ui.navigation.destination.ai.AiDestination
 import com.maxrave.simpmusic.ui.navigation.destination.audiobooks.AudiobooksDestination
 import com.maxrave.simpmusic.ui.navigation.destination.home.AnalyticsDestination
 import com.maxrave.simpmusic.ui.navigation.destination.home.HomeDestination
@@ -136,6 +137,7 @@ actual fun LiquidGlassAppBottomNavigationBar(
             BottomNavScreen.MixForYou.takeIf { showMixForYouTab },
             BottomNavScreen.Analytics.takeIf { showAnalyticsTab },
             BottomNavScreen.Audiobooks,
+            BottomNavScreen.Ai,
             BottomNavScreen.Library,
             BottomNavScreen.Search,
         )
@@ -146,6 +148,7 @@ actual fun LiquidGlassAppBottomNavigationBar(
             BottomNavScreen.MixForYou.takeIf { showMixForYouTab },
             BottomNavScreen.Analytics.takeIf { showAnalyticsTab },
             BottomNavScreen.Audiobooks,
+            BottomNavScreen.Ai,
             BottomNavScreen.Library,
         )
     var selectedIndex by rememberSaveable {
@@ -157,6 +160,7 @@ actual fun LiquidGlassAppBottomNavigationBar(
                 is AnalyticsDestination -> BottomNavScreen.Analytics.ordinal
                 is MixForYouDestination -> BottomNavScreen.MixForYou.ordinal
                 is AudiobooksDestination -> BottomNavScreen.Audiobooks.ordinal
+                is AiDestination -> BottomNavScreen.Ai.ordinal
                 else -> BottomNavScreen.Home.ordinal // Default to Home if not recognized
             },
         )

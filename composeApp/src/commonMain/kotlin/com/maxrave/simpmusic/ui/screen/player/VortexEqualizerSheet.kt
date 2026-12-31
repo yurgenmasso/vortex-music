@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,6 +26,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -72,6 +72,7 @@ import org.koin.compose.viewmodel.koinViewModel
 import simpmusic.composeapp.generated.resources.Res
 import simpmusic.composeapp.generated.resources.eq_bass_boost
 import simpmusic.composeapp.generated.resources.eq_enable
+import simpmusic.composeapp.generated.resources.eq_preamp
 import simpmusic.composeapp.generated.resources.eq_preset_bass_boost
 import simpmusic.composeapp.generated.resources.eq_preset_classical
 import simpmusic.composeapp.generated.resources.eq_preset_electronic
@@ -84,7 +85,7 @@ import simpmusic.composeapp.generated.resources.eq_preset_salsa_latin
 import simpmusic.composeapp.generated.resources.eq_preset_vocal
 import simpmusic.composeapp.generated.resources.eq_presets
 import simpmusic.composeapp.generated.resources.eq_reset
-import simpmusic.composeapp.generated.resources.equalizer
+import simpmusic.composeapp.generated.resources.sound_studio_title
 import kotlin.math.roundToInt
 
 private const val VORTEX_EQ_PRESET_KEY = "vortex_eq_preset_id"
@@ -92,29 +93,29 @@ private const val VORTEX_EQ_BASS_KEY = "vortex_eq_bass_boost"
 private const val EQ_MIN_DB = -12f
 private const val EQ_MAX_DB = 12f
 
-private data class VortexEqPreset(
+private data class StudioEqPreset(
     val id: String,
     val labelRes: StringResource,
     val bandsDb: List<Float>,
     val preampDb: Float = 0f,
 )
 
-private val VORTEX_EQ_PRESETS =
+private val STUDIO_EQ_PRESETS =
     listOf(
-        VortexEqPreset("normal", Res.string.eq_preset_normal, listOf(0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f)),
-        VortexEqPreset("pop", Res.string.eq_preset_pop, listOf(-1f, 1.5f, 3.5f, 4f, 2f, -0.5f, -1f, 1f, 2f, 2.5f)),
-        VortexEqPreset("rock", Res.string.eq_preset_rock, listOf(4.5f, 3f, 1.5f, -1f, -2f, 0.5f, 2.5f, 4f, 4.5f, 4.5f)),
-        VortexEqPreset("salsa", Res.string.eq_preset_salsa_latin, listOf(4f, 3f, 1.5f, 0f, 1f, 2.5f, 3.5f, 3f, 2f, 1.5f)),
-        VortexEqPreset("electronic", Res.string.eq_preset_electronic, listOf(5.5f, 4.5f, 2f, 0f, -1.5f, 1.5f, 3.5f, 4.5f, 5f, 4.5f)),
-        VortexEqPreset("hiphop", Res.string.eq_preset_hip_hop, listOf(6f, 5f, 3f, 1f, -1f, 0f, 1.5f, 2.5f, 3f, 3.5f)),
-        VortexEqPreset("jazz", Res.string.eq_preset_jazz, listOf(2.5f, 1.5f, 0.5f, 1.5f, 2.5f, 2.5f, 1f, 1.5f, 2.5f, 3f)),
-        VortexEqPreset("classical", Res.string.eq_preset_classical, listOf(3.5f, 2.5f, 1f, 0f, -0.5f, -0.5f, 1f, 2.5f, 3.5f, 4f)),
-        VortexEqPreset("vocal", Res.string.eq_preset_vocal, listOf(-2f, -1.5f, 0f, 2.5f, 4.5f, 4.5f, 3f, 1.5f, 0f, -1f)),
-        VortexEqPreset("bass_boost", Res.string.eq_preset_bass_boost, listOf(7f, 6f, 4.5f, 2.5f, 0.5f, 0f, 0f, 0f, 0f, 0f)),
+        StudioEqPreset("normal", Res.string.eq_preset_normal, listOf(0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f)),
+        StudioEqPreset("rock", Res.string.eq_preset_rock, listOf(4.5f, 3f, 1.5f, -1f, -2f, 0.5f, 2.5f, 4f, 4.5f, 4.5f)),
+        StudioEqPreset("pop", Res.string.eq_preset_pop, listOf(-1f, 1.5f, 3.5f, 4f, 2f, -0.5f, -1f, 1f, 2f, 2.5f)),
+        StudioEqPreset("jazz", Res.string.eq_preset_jazz, listOf(2.5f, 1.5f, 0.5f, 1.5f, 2.5f, 2.5f, 1f, 1.5f, 2.5f, 3f)),
+        StudioEqPreset("classical", Res.string.eq_preset_classical, listOf(3.5f, 2.5f, 1f, 0f, -0.5f, -0.5f, 1f, 2.5f, 3.5f, 4f)),
+        StudioEqPreset("electronic", Res.string.eq_preset_electronic, listOf(5.5f, 4.5f, 2f, 0f, -1.5f, 1.5f, 3.5f, 4.5f, 5f, 4.5f)),
+        StudioEqPreset("salsa", Res.string.eq_preset_salsa_latin, listOf(4f, 3f, 1.5f, 0f, 1f, 2.5f, 3.5f, 3f, 2f, 1.5f)),
+        StudioEqPreset("hiphop", Res.string.eq_preset_hip_hop, listOf(6f, 5f, 3f, 1f, -1f, 0f, 1.5f, 2.5f, 3f, 3.5f)),
+        StudioEqPreset("vocal", Res.string.eq_preset_vocal, listOf(-2f, -1.5f, 0f, 2.5f, 4.5f, 4.5f, 3f, 1.5f, 0f, -1f)),
+        StudioEqPreset("bass_boost", Res.string.eq_preset_bass_boost, listOf(7f, 6f, 4.5f, 2.5f, 0.5f, 0f, 0f, 0f, 0f, 0f)),
     )
 
 /**
- * Clean, modern Winamp-inspired Equalizer modal sheet for Android & Desktop.
+ * Clean DJ / Studio console Equalizer modal sheet for Android & Desktop.
  * Connected directly to the real 10-band audio engine via [SettingsViewModel] and persisted in DataStore.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -134,8 +135,8 @@ fun VortexEqualizerSheet(
     var selectedPresetId by remember { mutableStateOf("normal") }
     var bassBoostFraction by remember { mutableFloatStateOf(0f) }
     var localBands by remember { mutableStateOf(allEqualizerBands(eqSettings.bandsDb)) }
+    var localPreampDb by remember { mutableFloatStateOf(eqSettings.preampDb) }
 
-    // Sync persisted preset & bass boost once on open
     LaunchedEffect(Unit) {
         sharedViewModel.getString(VORTEX_EQ_PRESET_KEY)?.let { stored ->
             if (stored.isNotBlank()) selectedPresetId = stored
@@ -145,8 +146,9 @@ fun VortexEqualizerSheet(
         }
     }
 
-    LaunchedEffect(eqSettings.bandsDb) {
+    LaunchedEffect(eqSettings.bandsDb, eqSettings.preampDb) {
         localBands = allEqualizerBands(eqSettings.bandsDb)
+        localPreampDb = eqSettings.preampDb
     }
 
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -167,11 +169,12 @@ fun VortexEqualizerSheet(
                 modifier =
                     Modifier
                         .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
                         .navigationBarsPadding()
                         .padding(horizontal = 18.dp, vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                // Header: EQ icon + title + ON/OFF switch
+                // Header: Sound Studio icon + title + ON/OFF switch
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -198,7 +201,7 @@ fun VortexEqualizerSheet(
                         }
                         Column {
                             Text(
-                                text = stringResource(Res.string.equalizer),
+                                text = stringResource(Res.string.sound_studio_title),
                                 style = typo().titleMedium.copy(fontWeight = FontWeight.Bold),
                                 color = MaterialTheme.colorScheme.onSurface,
                             )
@@ -215,7 +218,7 @@ fun VortexEqualizerSheet(
                     )
                 }
 
-                // Presets row
+                // Quick Presets strip
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         text = stringResource(Res.string.eq_presets),
@@ -229,7 +232,7 @@ fun VortexEqualizerSheet(
                                 .horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        VORTEX_EQ_PRESETS.forEach { preset ->
+                        STUDIO_EQ_PRESETS.forEach { preset ->
                             val isSelected = selectedPresetId == preset.id
                             Box(
                                 modifier =
@@ -254,6 +257,7 @@ fun VortexEqualizerSheet(
                                             selectedPresetId = preset.id
                                             bassBoostFraction = if (preset.id == "bass_boost") 0.8f else 0f
                                             localBands = preset.bandsDb
+                                            localPreampDb = preset.preampDb
                                             if (!eqEnabled) settingsViewModel.setEqualizerEnabled(true)
                                             settingsViewModel.applyEqualizerPreset(null, preset.bandsDb, preset.preampDb)
                                             sharedViewModel.putString(VORTEX_EQ_PRESET_KEY, preset.id)
@@ -275,7 +279,7 @@ fun VortexEqualizerSheet(
                     }
                 }
 
-                // Winamp-style 10-band vertical sliders rack
+                // Studio 10-band vertical faders rack
                 Row(
                     modifier =
                         Modifier
@@ -293,7 +297,7 @@ fun VortexEqualizerSheet(
                 ) {
                     localBands.forEachIndexed { index, gainDb ->
                         val label = EQUALIZER_BAND_LABELS.getOrElse(index) { "" }
-                        WinampBandSlider(
+                        StudioBandFader(
                             label = label,
                             gainDb = gainDb,
                             enabled = eqEnabled,
@@ -309,7 +313,7 @@ fun VortexEqualizerSheet(
                     }
                 }
 
-                // Bass Boost slider
+                // Dedicated Bass Boost slider
                 Column(
                     modifier =
                         Modifier
@@ -340,7 +344,6 @@ fun VortexEqualizerSheet(
                             bassBoostFraction = newVal
                             val updated =
                                 localBands.toMutableList().apply {
-                                    // Boost low bands (31Hz, 62Hz, 125Hz) proportionally
                                     if (size >= 3) {
                                         this[0] = (this[0] + delta * 8f).coerceIn(EQ_MIN_DB, EQ_MAX_DB)
                                         this[1] = (this[1] + delta * 6.5f).coerceIn(EQ_MIN_DB, EQ_MAX_DB)
@@ -362,6 +365,48 @@ fun VortexEqualizerSheet(
                     )
                 }
 
+                // Preamp control
+                Column(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .alpha(if (eqEnabled) 1f else 0.45f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = stringResource(Res.string.eq_preamp),
+                            style = typo().labelLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            text = "${if (localPreampDb > 0.4f) "+" else ""}${localPreampDb.roundToInt()} dB",
+                            style = typo().labelMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                    Slider(
+                        value = localPreampDb,
+                        valueRange = EQ_MIN_DB..EQ_MAX_DB,
+                        onValueChange = { newPreamp ->
+                            localPreampDb = newPreamp
+                            if (!eqEnabled) settingsViewModel.setEqualizerEnabled(true)
+                            settingsViewModel.setEqualizerPreamp(null, newPreamp)
+                        },
+                        enabled = eqEnabled,
+                        colors =
+                            SliderDefaults.colors(
+                                thumbColor = MaterialTheme.colorScheme.primary,
+                                activeTrackColor = MaterialTheme.colorScheme.primary,
+                                inactiveTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                            ),
+                    )
+                }
+
                 // Reset button
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -371,6 +416,7 @@ fun VortexEqualizerSheet(
                         onClick = {
                             selectedPresetId = "normal"
                             bassBoostFraction = 0f
+                            localPreampDb = 0f
                             localBands = allEqualizerBands(emptyList())
                             settingsViewModel.resetEqualizer(null)
                             sharedViewModel.putString(VORTEX_EQ_PRESET_KEY, "normal")
@@ -386,7 +432,7 @@ fun VortexEqualizerSheet(
 }
 
 @Composable
-private fun WinampBandSlider(
+private fun StudioBandFader(
     label: String,
     gainDb: Float,
     enabled: Boolean,
@@ -410,7 +456,7 @@ private fun WinampBandSlider(
         Box(
             modifier =
                 Modifier
-                    .height(144.dp)
+                    .height(140.dp)
                     .width(26.dp)
                     .onSizeChanged { trackHeightPx = it.height.toFloat().coerceAtLeast(1f) }
                     .pointerInput(enabled) {
@@ -429,7 +475,6 @@ private fun WinampBandSlider(
                     },
             contentAlignment = Alignment.BottomCenter,
         ) {
-            // Track background
             Box(
                 modifier =
                     Modifier
@@ -438,7 +483,6 @@ private fun WinampBandSlider(
                         .clip(RoundedCornerShape(3.dp))
                         .background(MaterialTheme.colorScheme.surfaceContainerHighest),
             )
-            // Center 0 dB tick
             Box(
                 modifier =
                     Modifier
@@ -447,7 +491,6 @@ private fun WinampBandSlider(
                         .height(1.dp)
                         .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.6f)),
             )
-            // Active Winamp-style LED fill
             Box(
                 modifier =
                     Modifier
@@ -463,12 +506,11 @@ private fun WinampBandSlider(
                             ),
                         ),
             )
-            // Thumb knob
             Box(
                 modifier =
                     Modifier
                         .align(Alignment.BottomCenter)
-                        .padding(bottom = (130f * fraction).dp)
+                        .padding(bottom = (126f * fraction).dp)
                         .size(width = 16.dp, height = 10.dp)
                         .clip(RoundedCornerShape(4.dp))
                         .background(MaterialTheme.colorScheme.primary)

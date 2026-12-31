@@ -621,8 +621,8 @@ fun App(
         themeMode = themeMode,
         themeColorSource = themeColorSource,
         customThemeColor = parseThemeColorHex(customThemeColorHex),
-        // The setting governs Desktop too, the same as Android: off, every glass surface draws flat.
-        liquidGlassEnabled = isLiquidGlassEnabled == TRUE,
+        // Keep clean, consistent surfaces across all 5 Vortex themes without beta liquid glass.
+        liquidGlassEnabled = false,
         titleMarquee = titleMarquee,
         systemFont = systemFont,
         textSize = textSize,

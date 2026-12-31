@@ -203,6 +203,7 @@ import com.maxrave.simpmusic.ui.screen.home.modes.LocalVortexViewMode
 import com.maxrave.simpmusic.ui.screen.home.modes.MosaicHomeView
 import com.maxrave.simpmusic.ui.screen.home.modes.VortexHeaderModeAndThemeButtons
 import com.maxrave.simpmusic.ui.screen.home.modes.VortexViewMode
+import com.maxrave.simpmusic.ui.screen.player.VortexEqualizerSheet
 import com.maxrave.simpmusic.ui.navigation.destination.search.SearchDestination
 import com.maxrave.simpmusic.ui.screen.library.LibraryDynamicPlaylistType
 import com.maxrave.simpmusic.ui.theme.ArtworkShape
@@ -453,11 +454,18 @@ fun HomeScreen(
     val currentVortexTheme = LocalVortexTheme.current
     var longClickTrack by remember { mutableStateOf<Track?>(null) }
     var showModeContentSheet by remember { mutableStateOf(false) }
+    var showSoundStudioSheet by rememberSaveable { mutableStateOf(false) }
     if (showModeContentSheet) {
         NowPlayingBottomSheet(
             onDismiss = { showModeContentSheet = false },
             song = longClickTrack?.toSongEntity(),
             navController = navController,
+        )
+    }
+    if (showSoundStudioSheet) {
+        VortexEqualizerSheet(
+            onDismiss = { showSoundStudioSheet = false },
+            sharedViewModel = sharedViewModel,
         )
     }
     val hazeState =
@@ -865,6 +873,7 @@ fun HomeScreen(
                             currentTheme = currentVortexTheme,
                             onSelectMode = { sharedViewModel.setVortexViewMode(it) },
                             onSelectTheme = { sharedViewModel.setVortexTheme(it) },
+                            onOpenSoundStudio = { showSoundStudioSheet = true },
                         )
                         CreateActions(
                             backdrop = chipBackdrop,
@@ -1010,7 +1019,6 @@ private fun HomeAccountButton(
     navController: NavController,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
-    var showHelp by remember { mutableStateOf(false) }
     val sharedViewModel: SharedViewModel = koinInject()
     val currentVortexTheme = LocalVortexTheme.current
     // Sign-out blanks the stored account name, so a blank name is the signed-out state.
@@ -1075,15 +1083,6 @@ private fun HomeAccountButton(
                     navController.navigate(NotificationDestination)
                 },
             )
-            // Where YouTube Music keeps it too: profile picture > Help & feedback.
-            DropdownMenuItem(
-                text = { Text(stringResource(Res.string.help_and_feedback), style = typo().bodyMedium) },
-                leadingIcon = { Icon(SimpIcons.Help, contentDescription = null) },
-                onClick = {
-                    menuOpen = false
-                    showHelp = true
-                },
-            )
             DropdownMenuItem(
                 text = {
                     Column {
@@ -1104,7 +1103,6 @@ private fun HomeAccountButton(
             )
         }
     }
-    if (showHelp) HelpFeedbackSheet(onDismiss = { showHelp = false })
 }
 
 @Composable

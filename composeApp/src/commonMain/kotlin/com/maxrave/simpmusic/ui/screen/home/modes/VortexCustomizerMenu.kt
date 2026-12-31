@@ -42,12 +42,14 @@ import com.maxrave.simpmusic.ui.icon.LayoutGrid
 import com.maxrave.simpmusic.ui.icon.LibraryMusic
 import com.maxrave.simpmusic.ui.icon.Palette
 import com.maxrave.simpmusic.ui.icon.SimpIcons
+import com.maxrave.simpmusic.ui.icon.Tune
 import com.maxrave.simpmusic.ui.theme.VortexTheme
 import com.maxrave.simpmusic.ui.theme.VortexThemeQuickSwitcher
 import com.maxrave.simpmusic.ui.theme.typo
 import org.jetbrains.compose.resources.stringResource
 import simpmusic.composeapp.generated.resources.Res
 import simpmusic.composeapp.generated.resources.appearance
+import simpmusic.composeapp.generated.resources.sound_studio_title
 import simpmusic.composeapp.generated.resources.switch_appearance_title
 import simpmusic.composeapp.generated.resources.switch_layout_title
 import simpmusic.composeapp.generated.resources.switch_view
@@ -73,6 +75,7 @@ fun VortexHeaderModeAndThemeButtons(
     currentTheme: VortexTheme,
     onSelectMode: (VortexViewMode) -> Unit,
     onSelectTheme: (VortexTheme) -> Unit,
+    onOpenSoundStudio: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
@@ -83,6 +86,17 @@ fun VortexHeaderModeAndThemeButtons(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
+            IconButton(
+                onClick = onOpenSoundStudio,
+                modifier = Modifier.size(36.dp).clip(CircleShape),
+            ) {
+                Icon(
+                    imageVector = SimpIcons.Tune,
+                    contentDescription = stringResource(Res.string.sound_studio_title),
+                    tint = tint,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
             IconButton(
                 onClick = { menuExpanded = true },
                 modifier = Modifier.size(36.dp).clip(CircleShape),

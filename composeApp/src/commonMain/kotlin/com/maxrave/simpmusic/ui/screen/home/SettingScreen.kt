@@ -410,7 +410,7 @@ fun SettingScreen(
 
                         SettingsSection.PLAYBACK -> {
                             item(key = "playback_group") {
-                                SettingGroup {
+                                SettingGroup(title = stringResource(Res.string.settings_cat_playback)) {
                                     SettingItem(
                                         title = stringResource(Res.string.media_quality),
                                         subtitle = stringResource(Res.string.vortex_media_quality_sub),
@@ -453,7 +453,7 @@ fun SettingScreen(
 
                         SettingsSection.LANGUAGE_TASTE -> {
                             item(key = "language_taste_group") {
-                                SettingGroup {
+                                SettingGroup(title = stringResource(Res.string.settings_cat_language_taste)) {
                                     SettingItem(
                                         title = stringResource(Res.string.language),
                                         subtitle = SUPPORTED_LANGUAGE.getLanguageFromCode(language ?: "es-ES"),
@@ -514,7 +514,7 @@ fun SettingScreen(
 
                         SettingsSection.STORAGE -> {
                             item(key = "storage_group") {
-                                SettingGroup {
+                                SettingGroup(title = stringResource(Res.string.settings_cat_storage)) {
                                     SettingItem(
                                         title = stringResource(Res.string.offline_only),
                                         subtitle = stringResource(Res.string.offline_only_description),
@@ -582,7 +582,7 @@ fun SettingScreen(
 
                         SettingsSection.ABOUT -> {
                             item(key = "about_group") {
-                                SettingGroup {
+                                SettingGroup(title = stringResource(Res.string.settings_cat_about)) {
                                     SettingItem(
                                         title = stringResource(Res.string.version),
                                         subtitle = stringResource(Res.string.version_format, VersionManager.getVersionName()),
@@ -783,9 +783,9 @@ fun SettingScreen(
                             },
                             navigationIcon = {
                                 RippleIconButton(
-                                    icon = SimpIcons.Close,
+                                    imageVector = SimpIcons.Close,
                                     modifier = Modifier.size(32.dp),
-                                    clickable = true,
+                                    fillMaxSize = true,
                                     tint = MaterialTheme.colorScheme.onSurface,
                                 ) {
                                     coroutineScope.launch {

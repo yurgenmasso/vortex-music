@@ -277,6 +277,7 @@ fun SearchScreen(
     }
 
     val staticPlaceholder = stringResource(Res.string.search_placeholder_fixed)
+    val regionalGenres = remember { VortexGenreCatalog.orderedGenres() }
 
     var sheetSong by remember { mutableStateOf<SongEntity?>(null) }
     var showBottomSheet by remember { mutableStateOf(false) }
@@ -700,10 +701,6 @@ fun SearchScreen(
                                 }
                             }
                             // 1. FIRST: Wide Music Genres catalog ordered by regional affinity (strictly separated from Moods)
-                            val regionalGenres =
-                                remember {
-                                    VortexGenreCatalog.orderedGenres()
-                                }
                             item(span = { GridItemSpan(maxLineSpan) }) {
                                 Text(
                                     text = stringResource(Res.string.mosaic_genres_section),

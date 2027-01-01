@@ -147,6 +147,7 @@ fun DeckHomeView(
             filteredItems.take(visibleLimit)
         }
     val hasMore = filteredItems.size > visibleLimit
+    val orderedGenres = remember(regionCode) { VortexGenreCatalog.orderedGenres(regionCode) }
 
     val quickCards =
         listOf(
@@ -285,7 +286,6 @@ fun DeckHomeView(
 
             if (activeFilter == DeckFilter.GENRES) {
                 val genreCols = if (isDesktop) 4 else 2
-                val orderedGenres = remember(regionCode) { VortexGenreCatalog.orderedGenres(regionCode) }
                 val rows = orderedGenres.chunked(genreCols)
                 items(
                     items = rows,

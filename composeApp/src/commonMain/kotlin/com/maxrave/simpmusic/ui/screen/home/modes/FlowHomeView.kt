@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -24,6 +26,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -57,20 +60,21 @@ import com.maxrave.simpmusic.getPlatform
 import com.maxrave.simpmusic.ui.component.HomeContentCard
 import com.maxrave.simpmusic.ui.component.HomeItem as HomeShelfItem
 import com.maxrave.simpmusic.ui.component.rememberHolderPainter
-import com.maxrave.simpmusic.ui.navigation.destination.home.MoodDestination
-import com.maxrave.simpmusic.ui.screen.onboarding.VORTEX_GENRE_OPTIONS
+import com.maxrave.simpmusic.ui.icon.PlayArrow
+import com.maxrave.simpmusic.ui.icon.SimpIcons
+import com.maxrave.simpmusic.ui.screen.onboarding.VortexGenreCatalog
 import com.maxrave.simpmusic.ui.theme.ArtworkShape
 import com.maxrave.simpmusic.ui.theme.typo
 import com.maxrave.simpmusic.viewModel.HomeViewModel
 import org.jetbrains.compose.resources.stringResource
 import simpmusic.composeapp.generated.resources.Res
+import simpmusic.composeapp.generated.resources.auto_mixes_title
 import simpmusic.composeapp.generated.resources.flow_artists
 import simpmusic.composeapp.generated.resources.flow_discoveries
 import simpmusic.composeapp.generated.resources.flow_genres
 import simpmusic.composeapp.generated.resources.flow_new_releases
 import simpmusic.composeapp.generated.resources.flow_playlists
 import simpmusic.composeapp.generated.resources.personalized_for_you
-import simpmusic.composeapp.generated.resources.recently_played
 
 private const val MAX_FLOW_ROW_ITEMS = 12
 private const val MAX_FLOW_DISCOVERY_SHELVES = 4
@@ -86,6 +90,8 @@ fun FlowHomeView(
     newRelease: List<HomeItem>,
     mood: Mood?,
     personalizedPicks: List<SongsResult>,
+    autoMixSongs: List<SongsResult> = emptyList(),
+    regionCode: String = VortexGenreCatalog.DEFAULT_TESTING_REGION_CODE,
     activeMoodParams: String? = null,
     activeMoodLabel: String? = null,
     activeMoodSongs: List<SongsResult> = emptyList(),
@@ -139,11 +145,12 @@ fun FlowHomeView(
         remember(homeShelves) {
             homeShelves.take(MAX_FLOW_DISCOVERY_SHELVES)
         }
-    val moodItems =
-        remember(mood) {
-            mood?.sections?.flatMap { it.items }?.distinctBy { it.params }.orEmpty().take(MAX_FLOW_ROW_ITEMS)
+    val orderedGenres =
+        remember(regionCode) {
+            VortexGenreCatalog.orderedGenres(regionCode)
         }
     val personalizedTitle = stringResource(Res.string.personalized_for_you)
+    val autoMixTitle = stringResource(Res.string.auto_mixes_title)
 
     Box(modifier = modifier.fillMaxSize()) {
         LazyColumn(
@@ -239,34 +246,45 @@ fun FlowHomeView(
                 }
             }
 
-            // 3. Music genres
-            item(key = "flow_section_genres") {
-                FlowRowSection(title = stringResource(Res.string.flow_genres)) {
-                    val rowState = rememberLazyListState()
-                    LazyRow(
-                        state = rowState,
-                        modifier = Modifier.mouseDragScroll(rowState),
-                        contentPadding = PaddingValues(horizontal = 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        if (moodItems.isNotEmpty()) {
-                            items(
-                                items = moodItems,
-                                key = { "flow_mood_${it.params}" },
-                            ) { item ->
-                                FlowGenrePill(
-                                    title = item.title,
-                                    onClick = { navController.navigate(MoodDestination(item.params)) },
+            // 2.5 Auto mixes inspired by tastes & region (compact vertical list)
+            if (!isMoodFiltered && autoMixSongs.isNotEmpty()) {
+                item(key = "flow_section_auto_mixes") {
+                    FlowRowSection(title = autoMixTitle) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            autoMixSongs.take(5).forEach { song ->
+                                FlowCompactMixRow(
+                                    title = song.title.orEmpty(),
+                                    subtitle = song.artists?.map { it.name }?.connectArtists().orEmpty(),
+                                    artworkUrl = song.thumbnails?.lastOrNull()?.url,
+                                    onClick = { onPlayPersonalized(song, autoMixTitle) },
                                 )
                             }
-                        } else {
+                        }
+                    }
+                }
+            }
+
+            // 3. Music genres (strictly real music genres ordered by regional affinity)
+            if (!isMoodFiltered) {
+                item(key = "flow_section_genres") {
+                    FlowRowSection(title = stringResource(Res.string.flow_genres)) {
+                        val rowState = rememberLazyListState()
+                        LazyRow(
+                            state = rowState,
+                            modifier = Modifier.mouseDragScroll(rowState),
+                            contentPadding = PaddingValues(horizontal = 16.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
                             items(
-                                items = VORTEX_GENRE_OPTIONS,
+                                items = orderedGenres.take(24),
                                 key = { "flow_genre_${it.id}" },
                             ) { genre ->
                                 FlowGenrePill(
                                     title = stringResource(genre.labelRes),
-                                    onClick = { onOpenGenreFallback(genre.queryTerm) },
+                                    onClick = { onOpenGenreFallback(genre.queryEs) },
                                 )
                             }
                         }
@@ -457,6 +475,72 @@ private fun FlowGenrePill(
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+
+@Composable
+private fun FlowCompactMixRow(
+    title: String,
+    subtitle: String,
+    artworkUrl: String?,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainer)
+                .border(
+                    width = 1.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
+                    shape = RoundedCornerShape(12.dp),
+                ).clickable(onClick = onClick)
+                .padding(horizontal = 10.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        AsyncImage(
+            model =
+                ImageRequest
+                    .Builder(LocalPlatformContext.current)
+                    .data(artworkUrl)
+                    .crossfade(250)
+                    .build(),
+            placeholder = rememberHolderPainter(),
+            error = rememberHolderPainter(),
+            contentDescription = title,
+            contentScale = ContentScale.Crop,
+            modifier =
+                Modifier
+                    .size(44.dp)
+                    .clip(ArtworkShape),
+        )
+        Spacer(modifier = Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = typo().bodyMedium.copy(fontWeight = FontWeight.Medium),
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (subtitle.isNotBlank()) {
+                Text(
+                    text = subtitle,
+                    style = typo().labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        Icon(
+            imageVector = SimpIcons.PlayArrow,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(20.dp),
         )
     }
 }

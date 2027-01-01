@@ -12,11 +12,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -59,14 +62,15 @@ import com.maxrave.simpmusic.getPlatform
 import com.maxrave.simpmusic.ui.component.HomeContentCard
 import com.maxrave.simpmusic.ui.component.rememberHolderPainter
 import com.maxrave.simpmusic.ui.icon.Category
+import com.maxrave.simpmusic.ui.icon.PlayArrow
 import com.maxrave.simpmusic.ui.icon.SimpIcons
-import com.maxrave.simpmusic.ui.navigation.destination.home.MoodDestination
-import com.maxrave.simpmusic.ui.screen.onboarding.VORTEX_GENRE_OPTIONS
+import com.maxrave.simpmusic.ui.screen.onboarding.VortexGenreCatalog
 import com.maxrave.simpmusic.ui.theme.ArtworkShape
 import com.maxrave.simpmusic.ui.theme.typo
 import com.maxrave.simpmusic.viewModel.HomeViewModel
 import org.jetbrains.compose.resources.stringResource
 import simpmusic.composeapp.generated.resources.Res
+import simpmusic.composeapp.generated.resources.auto_mixes_title
 import simpmusic.composeapp.generated.resources.mosaic_collections_section
 import simpmusic.composeapp.generated.resources.mosaic_genres_section
 import simpmusic.composeapp.generated.resources.personalized_for_you
@@ -82,6 +86,8 @@ fun MosaicHomeView(
     newRelease: List<HomeItem>,
     mood: Mood?,
     personalizedPicks: List<SongsResult>,
+    autoMixSongs: List<SongsResult> = emptyList(),
+    regionCode: String = VortexGenreCatalog.DEFAULT_TESTING_REGION_CODE,
     activeMoodParams: String? = null,
     activeMoodLabel: String? = null,
     activeMoodSongs: List<SongsResult> = emptyList(),
@@ -147,12 +153,13 @@ fun MosaicHomeView(
             result
         }
 
-    // Build unified genre tiles using representative covers where available.
-    val moodItems =
-        remember(mood) {
-            mood?.sections?.flatMap { it.items }.orEmpty()
+    // Strictly real music genres ordered by regional affinity (never mixed with Moods).
+    val orderedGenres =
+        remember(regionCode) {
+            VortexGenreCatalog.orderedGenres(regionCode)
         }
     val shelfTitlePersonalized = stringResource(Res.string.personalized_for_you)
+    val autoMixTitle = stringResource(Res.string.auto_mixes_title)
 
     Box(modifier = modifier.fillMaxSize()) {
         LazyVerticalGrid(
@@ -210,39 +217,45 @@ fun MosaicHomeView(
                 }
             }
 
-            item(
-                key = "mosaic_header_genres",
-                span = { GridItemSpan(maxLineSpan) },
-            ) {
-                MosaicSectionTitle(text = stringResource(Res.string.mosaic_genres_section))
-            }
-
-            if (moodItems.isNotEmpty()) {
-                itemsIndexed(
-                    items = moodItems.take(12),
-                    key = { index, item -> "mosaic_mood_${item.params}_$index" },
-                ) { idx, item ->
-                    val cover = catalogCards.getOrNull(idx % catalogCards.size.coerceAtLeast(1))?.thumbnails?.lastOrNull()?.url
-                    MosaicGenreTile(
-                        title = item.title,
-                        artworkUrl = cover,
-                        accentTint = MaterialTheme.colorScheme.primaryContainer,
-                        onClick = { navController.navigate(MoodDestination(item.params)) },
+            if (!isMoodFiltered && autoMixSongs.isNotEmpty()) {
+                item(
+                    key = "mosaic_header_auto_mixes",
+                    span = { GridItemSpan(maxLineSpan) },
+                ) {
+                    MosaicSectionTitle(text = autoMixTitle)
+                }
+                items(
+                    items = autoMixSongs.take(6),
+                    key = { "mosaic_automix_${it.videoId}" },
+                    span = { GridItemSpan(maxLineSpan) },
+                ) { song ->
+                    MosaicCompactMixRow(
+                        title = song.title.orEmpty(),
+                        subtitle = song.artists?.map { it.name }?.connectArtists().orEmpty(),
+                        artworkUrl = song.thumbnails?.lastOrNull()?.url,
+                        onClick = { onPlayPersonalized(song, autoMixTitle) },
                     )
                 }
-            } else {
+            }
+
+            if (!isMoodFiltered) {
+                item(
+                    key = "mosaic_header_genres",
+                    span = { GridItemSpan(maxLineSpan) },
+                ) {
+                    MosaicSectionTitle(text = stringResource(Res.string.mosaic_genres_section))
+                }
+
                 itemsIndexed(
-                    items = VORTEX_GENRE_OPTIONS,
+                    items = orderedGenres.take(18),
                     key = { _, genre -> "mosaic_genre_${genre.id}" },
-                ) { idx, genre ->
-                    val cover =
-                        personalizedPicks.getOrNull(idx % personalizedPicks.size.coerceAtLeast(1))?.thumbnails?.lastOrNull()?.url
-                            ?: catalogCards.getOrNull(idx % catalogCards.size.coerceAtLeast(1))?.thumbnails?.lastOrNull()?.url
+                ) { _, genre ->
+                    val label = stringResource(genre.labelRes)
                     MosaicGenreTile(
-                        title = stringResource(genre.labelRes),
-                        artworkUrl = cover,
-                        accentTint = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        onClick = { onOpenGenreFallback(genre.queryTerm) },
+                        title = label,
+                        artworkUrl = null,
+                        accentTint = genre.accentColor,
+                        onClick = { onOpenGenreFallback(genre.queryEs) },
                     )
                 }
             }
@@ -411,6 +424,72 @@ private fun MosaicGenreTile(
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.align(Alignment.BottomStart).padding(12.dp),
+        )
+    }
+}
+
+
+@Composable
+private fun MosaicCompactMixRow(
+    title: String,
+    subtitle: String,
+    artworkUrl: String?,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainer)
+                .border(
+                    width = 1.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
+                    shape = RoundedCornerShape(12.dp),
+                ).clickable(onClick = onClick)
+                .padding(horizontal = 10.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        AsyncImage(
+            model =
+                ImageRequest
+                    .Builder(LocalPlatformContext.current)
+                    .data(artworkUrl)
+                    .crossfade(250)
+                    .build(),
+            placeholder = rememberHolderPainter(),
+            error = rememberHolderPainter(),
+            contentDescription = title,
+            contentScale = ContentScale.Crop,
+            modifier =
+                Modifier
+                    .size(44.dp)
+                    .clip(ArtworkShape),
+        )
+        Spacer(modifier = Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = typo().bodyMedium.copy(fontWeight = FontWeight.Medium),
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (subtitle.isNotBlank()) {
+                Text(
+                    text = subtitle,
+                    style = typo().labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        Icon(
+            imageVector = SimpIcons.PlayArrow,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(20.dp),
         )
     }
 }

@@ -80,6 +80,9 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Surface
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
@@ -111,6 +114,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.intl.Locale
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -203,6 +207,7 @@ import com.maxrave.simpmusic.ui.screen.home.modes.LocalVortexViewMode
 import com.maxrave.simpmusic.ui.screen.home.modes.MosaicHomeView
 import com.maxrave.simpmusic.ui.screen.home.modes.VortexHeaderModeAndThemeButtons
 import com.maxrave.simpmusic.ui.screen.home.modes.VortexViewMode
+import com.maxrave.simpmusic.ui.screen.onboarding.VortexGenreNavigation
 import com.maxrave.simpmusic.ui.screen.player.VortexEqualizerSheet
 import com.maxrave.simpmusic.ui.navigation.destination.search.SearchDestination
 import com.maxrave.simpmusic.ui.screen.library.LibraryDynamicPlaylistType
@@ -324,6 +329,8 @@ fun HomeScreen(
     val accountInfo by viewModel.accountInfo.collectAsStateWithLifecycle()
     val homeData by viewModel.homeItemList.collectAsStateWithLifecycle()
     val personalizedPicks by viewModel.personalizedPicks.collectAsStateWithLifecycle()
+    val autoMixSongs by viewModel.autoMixSongs.collectAsStateWithLifecycle()
+    val currentRegionCode by viewModel.currentRegionCode.collectAsStateWithLifecycle()
     val activeMoodSongs by viewModel.activeMoodSongs.collectAsStateWithLifecycle()
     // Any shelf YouTube heads with the listener's own avatar over its title (Listen again is one of
     // several). Home's header already shows the avatar, so those shelves drop it and keep their name
@@ -469,6 +476,104 @@ fun HomeScreen(
             onDismiss = { showSoundStudioSheet = false },
             sharedViewModel = sharedViewModel,
         )
+    }
+    if (moodExpanded) {
+        val moodSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        val moodCols = if (getPlatform() == Platform.Desktop) 3 else 2
+        val moodRows = homeMoods.chunked(moodCols)
+        ModalBottomSheet(
+            onDismissRequest = { moodExpanded = false },
+            sheetState = moodSheetState,
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        ) {
+            Column(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp)
+                        .padding(bottom = 28.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringResource(Res.string.mood),
+                        style = typo().titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    if (params != null) {
+                        TextButton(
+                            onClick = {
+                                moodExpanded = false
+                                viewModel.setParams(null)
+                            },
+                        ) {
+                            Text(
+                                text = stringResource(Res.string.all),
+                                style = typo().labelLarge,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                    }
+                }
+                moodRows.forEach { row ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        row.forEach { (labelRes, moodParam) ->
+                            val isSelected = params == moodParam
+                            Surface(
+                                shape = RoundedCornerShape(14.dp),
+                                color =
+                                    if (isSelected) {
+                                        MaterialTheme.colorScheme.primaryContainer
+                                    } else {
+                                        MaterialTheme.colorScheme.surfaceContainerHigh
+                                    },
+                                modifier =
+                                    Modifier
+                                        .weight(1f)
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .clickable {
+                                            moodExpanded = false
+                                            viewModel.setParams(moodParam)
+                                        },
+                            ) {
+                                Box(
+                                    modifier =
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 14.dp, vertical = 14.dp),
+                                    contentAlignment = Alignment.CenterStart,
+                                ) {
+                                    Text(
+                                        text = stringResource(labelRes),
+                                        style = typo().bodyMedium,
+                                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                                        color =
+                                            if (isSelected) {
+                                                MaterialTheme.colorScheme.onPrimaryContainer
+                                            } else {
+                                                MaterialTheme.colorScheme.onSurface
+                                            },
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                            }
+                        }
+                        repeat(moodCols - row.size) {
+                            Spacer(modifier = Modifier.weight(1f))
+                        }
+                    }
+                }
+            }
+        }
     }
     val hazeState =
         rememberHazeState()
@@ -768,6 +873,8 @@ fun HomeScreen(
                                 newRelease = newRelease,
                                 mood = moodMomentAndGenre,
                                 personalizedPicks = personalizedPicks,
+                                autoMixSongs = autoMixSongs,
+                                regionCode = currentRegionCode,
                                 activeMoodParams = params,
                                 activeMoodLabel = activeMoodLabel,
                                 activeMoodSongs = activeMoodSongs,
@@ -778,7 +885,10 @@ fun HomeScreen(
                                     longClickTrack = content.toTrack()
                                     showModeContentSheet = true
                                 },
-                                onOpenGenreFallback = { navController.navigate(SearchDestination) },
+                                onOpenGenreFallback = { query ->
+                                    VortexGenreNavigation.requestGenreSearch(query)
+                                    navController.navigate(SearchDestination)
+                                },
                                 onLoadMore = {
                                     if (homeListState == ListState.IDLE) {
                                         viewModel.getContinueHomeItem(continuation)
@@ -798,6 +908,8 @@ fun HomeScreen(
                                 newRelease = newRelease,
                                 mood = moodMomentAndGenre,
                                 personalizedPicks = personalizedPicks,
+                                autoMixSongs = autoMixSongs,
+                                regionCode = currentRegionCode,
                                 activeMoodParams = params,
                                 activeMoodLabel = activeMoodLabel,
                                 activeMoodSongs = activeMoodSongs,
@@ -808,7 +920,10 @@ fun HomeScreen(
                                     longClickTrack = content.toTrack()
                                     showModeContentSheet = true
                                 },
-                                onOpenGenreFallback = { navController.navigate(SearchDestination) },
+                                onOpenGenreFallback = { query ->
+                                    VortexGenreNavigation.requestGenreSearch(query)
+                                    navController.navigate(SearchDestination)
+                                },
                                 onScrolling = { isTop ->
                                     modeAtTop = isTop
                                     onScrolling(isTop)
@@ -820,8 +935,12 @@ fun HomeScreen(
                             DeckHomeView(
                                 topPadding = headerTopDp,
                                 mood = moodMomentAndGenre,
+                                regionCode = currentRegionCode,
                                 navController = navController,
-                                onOpenGenreFallback = { navController.navigate(SearchDestination) },
+                                onOpenGenreFallback = { query ->
+                                    VortexGenreNavigation.requestGenreSearch(query)
+                                    navController.navigate(SearchDestination)
+                                },
                                 onScrolling = { isTop ->
                                     modeAtTop = isTop
                                     onScrolling(isTop)
@@ -942,19 +1061,16 @@ fun HomeScreen(
                                     viewModel.setParams(null)
                                 }
                                 FeatureTip("home_moods") {
-                                    ExpandableChip(
-                                        text = stringResource(Res.string.mood),
-                                        options = homeMoods.map { stringResource(it.first) },
-                                        selectedIndex = homeMoods.indexOfFirst { it.second == params }.takeIf { it >= 0 },
-                                        expanded = moodExpanded,
-                                        onExpandedChange = { moodExpanded = it },
-                                        onSelect = { index ->
-                                            moodExpanded = false
-                                            viewModel.setParams(homeMoods[index].second)
-                                        },
+                                    val selectedMoodLabel =
+                                        homeMoods.firstOrNull { it.second == params }?.first?.let { stringResource(it) }
+                                    Chip(
                                         isAnimated = loading,
+                                        isSelected = params != null || moodExpanded,
+                                        text = selectedMoodLabel ?: stringResource(Res.string.mood),
                                         backdrop = chipBackdrop,
-                                    )
+                                    ) {
+                                        moodExpanded = true
+                                    }
                                 }
                             }
                             if (!createPinned) {

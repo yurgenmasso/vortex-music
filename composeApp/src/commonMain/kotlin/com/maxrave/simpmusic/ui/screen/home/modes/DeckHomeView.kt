@@ -70,7 +70,7 @@ import com.maxrave.simpmusic.ui.navigation.destination.home.MoodDestination
 import com.maxrave.simpmusic.ui.navigation.destination.library.LibraryDestination
 import com.maxrave.simpmusic.ui.navigation.destination.library.LibraryDynamicPlaylistDestination
 import com.maxrave.simpmusic.ui.screen.library.LibraryDynamicPlaylistType
-import com.maxrave.simpmusic.ui.screen.onboarding.VORTEX_GENRE_OPTIONS
+import com.maxrave.simpmusic.ui.screen.onboarding.VortexGenreCatalog
 import com.maxrave.simpmusic.ui.theme.ArtworkShape
 import com.maxrave.simpmusic.ui.theme.typo
 import com.maxrave.simpmusic.viewModel.LibrarySidebarItem
@@ -104,6 +104,7 @@ private const val DECK_PAGE_SIZE = 30
 fun DeckHomeView(
     topPadding: Dp,
     mood: Mood?,
+    regionCode: String = VortexGenreCatalog.DEFAULT_TESTING_REGION_CODE,
     navController: NavController,
     onOpenGenreFallback: (String) -> Unit,
     onScrolling: (Boolean) -> Unit,
@@ -284,84 +285,43 @@ fun DeckHomeView(
 
             if (activeFilter == DeckFilter.GENRES) {
                 val genreCols = if (isDesktop) 4 else 2
-                if (moodItems.isNotEmpty()) {
-                    val rows = moodItems.chunked(genreCols)
-                    items(
-                        items = rows,
-                        key = { row -> "deck_mood_row_${row.firstOrNull()?.params}" },
-                    ) { row ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        ) {
-                            row.forEach { item ->
-                                Box(
-                                    modifier =
-                                        Modifier
-                                            .weight(1f)
-                                            .height(54.dp)
-                                            .clip(RoundedCornerShape(10.dp))
-                                            .background(MaterialTheme.colorScheme.surfaceContainer)
-                                            .border(
-                                                1.dp,
-                                                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
-                                                RoundedCornerShape(10.dp),
-                                            ).clickable { navController.navigate(MoodDestination(item.params)) }
-                                            .padding(horizontal = 14.dp),
-                                    contentAlignment = Alignment.CenterStart,
-                                ) {
-                                    Text(
-                                        text = item.title,
-                                        style = typo().bodyMedium.copy(fontWeight = FontWeight.Medium),
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
-                            }
-                            repeat(genreCols - row.size) {
-                                Spacer(Modifier.weight(1f))
+                val orderedGenres = remember(regionCode) { VortexGenreCatalog.orderedGenres(regionCode) }
+                val rows = orderedGenres.chunked(genreCols)
+                items(
+                    items = rows,
+                    key = { row -> "deck_genre_row_${row.firstOrNull()?.id}" },
+                ) { row ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        row.forEach { genre ->
+                            Box(
+                                modifier =
+                                    Modifier
+                                        .weight(1f)
+                                        .height(54.dp)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(MaterialTheme.colorScheme.surfaceContainer)
+                                        .border(
+                                            1.dp,
+                                            genre.accentColor.copy(alpha = 0.45f),
+                                            RoundedCornerShape(10.dp),
+                                        ).clickable { onOpenGenreFallback(genre.queryEs) }
+                                        .padding(horizontal = 14.dp),
+                                contentAlignment = Alignment.CenterStart,
+                            ) {
+                                Text(
+                                    text = stringResource(genre.labelRes),
+                                    style = typo().bodyMedium.copy(fontWeight = FontWeight.Medium),
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
                             }
                         }
-                    }
-                } else {
-                    val rows = VORTEX_GENRE_OPTIONS.chunked(genreCols)
-                    items(
-                        items = rows,
-                        key = { row -> "deck_genre_row_${row.firstOrNull()?.id}" },
-                    ) { row ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        ) {
-                            row.forEach { genre ->
-                                Box(
-                                    modifier =
-                                        Modifier
-                                            .weight(1f)
-                                            .height(54.dp)
-                                            .clip(RoundedCornerShape(10.dp))
-                                            .background(MaterialTheme.colorScheme.surfaceContainer)
-                                            .border(
-                                                1.dp,
-                                                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
-                                                RoundedCornerShape(10.dp),
-                                            ).clickable { onOpenGenreFallback(genre.queryTerm) }
-                                            .padding(horizontal = 14.dp),
-                                    contentAlignment = Alignment.CenterStart,
-                                ) {
-                                    Text(
-                                        text = stringResource(genre.labelRes),
-                                        style = typo().bodyMedium.copy(fontWeight = FontWeight.Medium),
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
-                            }
-                            repeat(genreCols - row.size) {
-                                Spacer(Modifier.weight(1f))
-                            }
+                        repeat(genreCols - row.size) {
+                            Spacer(Modifier.weight(1f))
                         }
                     }
                 }

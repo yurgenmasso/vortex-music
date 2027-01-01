@@ -162,6 +162,8 @@ import com.maxrave.simpmusic.ui.navigation.destination.list.PodcastDestination
 import com.maxrave.simpmusic.ui.navigation.destination.search.SearchDestination
 import com.maxrave.simpmusic.ui.theme.ArtworkShape
 import com.maxrave.simpmusic.ui.theme.LocalLiquidGlassEnabled
+import com.maxrave.simpmusic.ui.screen.onboarding.VortexGenreCatalog
+import com.maxrave.simpmusic.ui.screen.onboarding.VortexGenreNavigation
 import com.maxrave.simpmusic.ui.theme.typo
 import com.maxrave.simpmusic.viewModel.SearchScreenUIState
 import com.maxrave.simpmusic.viewModel.SearchType
@@ -184,6 +186,9 @@ import simpmusic.composeapp.generated.resources.artists
 import simpmusic.composeapp.generated.resources.clear_search_history
 import simpmusic.composeapp.generated.resources.error_occurred
 import simpmusic.composeapp.generated.resources.everything_you_need
+import simpmusic.composeapp.generated.resources.moods_section_title
+import simpmusic.composeapp.generated.resources.mosaic_genres_section
+import simpmusic.composeapp.generated.resources.search_placeholder_fixed
 import simpmusic.composeapp.generated.resources.in_search
 import simpmusic.composeapp.generated.resources.no_results_found
 import simpmusic.composeapp.generated.resources.playlists
@@ -258,36 +263,20 @@ fun SearchScreen(
         }
     }
 
-    val searchForString = stringResource(Res.string.search_for)
-    val songString = stringResource(Res.string.song).lowercase()
-    val artistString = stringResource(Res.string.artists).lowercase()
-    val albumString = stringResource(Res.string.albums).lowercase()
-    val playlistString = stringResource(Res.string.playlists).lowercase()
-    val videoString = stringResource(Res.string.videos).lowercase()
-    val podcastString = stringResource(Res.string.podcasts).lowercase()
-
-    // Animated Placeholder
-    val placeholderTexts =
-        remember {
-            listOf(
-                "$searchForString $songString...",
-                "$searchForString $artistString...",
-                "$searchForString $albumString...",
-                "$searchForString $playlistString...",
-                "$searchForString $videoString...",
-                "$searchForString $podcastString...",
-            )
-        }
-
-    var currentPlaceholderIndex by remember { mutableIntStateOf(0) }
-
-    // Animate placeholder - pause when focused
-    LaunchedEffect(isFocused) {
-        while (!isFocused) {
-            delay(3000) // Change every 3 seconds
-            currentPlaceholderIndex = (currentPlaceholderIndex + 1) % placeholderTexts.size
+    val pendingGenreQuery by VortexGenreNavigation.pendingGenreQuery.collectAsStateWithLifecycle()
+    LaunchedEffect(pendingGenreQuery) {
+        val pending = VortexGenreNavigation.consumePendingGenreSearch()
+        if (!pending.isNullOrBlank()) {
+            searchText = pending
+            isSearchSubmitted = true
+            isFocused = false
+            searchViewModel.setSearchType(SearchType.ALL)
+            searchViewModel.insertSearchHistory(pending)
+            searchViewModel.searchAll(pending)
         }
     }
+
+    val staticPlaceholder = stringResource(Res.string.search_placeholder_fixed)
 
     var sheetSong by remember { mutableStateOf<SongEntity?>(null) }
     var showBottomSheet by remember { mutableStateOf(false) }
@@ -710,29 +699,69 @@ fun SearchScreen(
                                     )
                                 }
                             }
-                            mood.sections.forEachIndexed { index, section ->
-                                // First section runs straight on from the header block above it,
-                                // so its own heading would just be a second title in a row.
-                                if (index > 0) {
-                                    item(span = { GridItemSpan(maxLineSpan) }) {
-                                        Text(
-                                            // Section titles come from YouTube already localised,
-                                            // so there is no string resource to pick here.
-                                            text = section.title,
-                                            style = typo().titleMedium,
-                                            fontWeight = FontWeight.Bold,
-                                            color = MaterialTheme.colorScheme.onBackground,
-                                            modifier = Modifier.padding(top = 8.dp),
-                                        )
-                                    }
+                            // 1. FIRST: Wide Music Genres catalog ordered by regional affinity (strictly separated from Moods)
+                            val regionalGenres =
+                                remember {
+                                    VortexGenreCatalog.orderedGenres()
                                 }
-                                // Key must include the section: every section lives in this ONE
-                                // grid, and "For you" repeats categories that also appear under
-                                // Moods or Genres, so params alone collides.
-                                items(section.items, key = { "${section.title}/${it.params}" }) { item ->
-                                    // LazyVerticalGrid only composes tiles inside the viewport, so
-                                    // putting the request here IS the laziness — a category the
-                                    // user never scrolls to never costs a browse.
+                            item(span = { GridItemSpan(maxLineSpan) }) {
+                                Text(
+                                    text = stringResource(Res.string.mosaic_genres_section),
+                                    style = typo().titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onBackground,
+                                    modifier = Modifier.padding(top = 4.dp, bottom = 4.dp),
+                                )
+                            }
+                            items(regionalGenres, key = { "vortex_genre_${it.id}" }) { genre ->
+                                val label = stringResource(genre.labelRes)
+                                Box(
+                                    modifier =
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .height(64.dp)
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .background(genre.accentColor.copy(alpha = 0.22f))
+                                            .clickable {
+                                                val query = genre.queryEs
+                                                searchText = label
+                                                isSearchSubmitted = true
+                                                isFocused = false
+                                                focusManager.clearFocus()
+                                                searchViewModel.setSearchType(SearchType.ALL)
+                                                searchViewModel.insertSearchHistory(label)
+                                                searchViewModel.searchAll(query)
+                                            }.padding(horizontal = 14.dp, vertical = 10.dp),
+                                    contentAlignment = Alignment.CenterStart,
+                                ) {
+                                    Text(
+                                        text = label,
+                                        style = typo().bodyMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                            }
+
+                            // 2. SECOND (clearly separated below Genres): Moods & Moments
+                            val moodOnlyItems =
+                                mood.sections
+                                    .firstOrNull()
+                                    ?.items
+                                    .orEmpty()
+                            if (moodOnlyItems.isNotEmpty()) {
+                                item(span = { GridItemSpan(maxLineSpan) }) {
+                                    Text(
+                                        text = stringResource(Res.string.moods_section_title),
+                                        style = typo().titleMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onBackground,
+                                        modifier = Modifier.padding(top = 18.dp, bottom = 4.dp),
+                                    )
+                                }
+                                items(moodOnlyItems, key = { "vortex_mood_${it.params}" }) { item ->
                                     LaunchedEffect(item.params) {
                                         searchViewModel.loadMoodArtwork(item.params)
                                     }
@@ -1119,25 +1148,12 @@ fun SearchScreen(
                     onExpandedChange = {},
                     enabled = true,
                     placeholder = {
-                        // Animated placeholder text
-                        AnimatedContent(
-                            targetState = currentPlaceholderIndex,
-                            transitionSpec = {
-                                (
-                                    fadeIn(animationSpec = tween(500)) +
-                                        slideInVertically { height -> height }
-                                ).togetherWith(
-                                    fadeOut(animationSpec = tween(500)) +
-                                        slideOutVertically { height -> -height },
-                                )
-                            },
-                            label = "placeholder_animation",
-                        ) { index ->
-                            Text(
-                                text = placeholderTexts[index],
-                                style = typo().labelMedium,
-                            )
-                        }
+                        Text(
+                            text = staticPlaceholder,
+                            style = typo().labelMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     },
                     leadingIcon = {
                         Crossfade(
@@ -1227,7 +1243,7 @@ fun SearchScreen(
                                     .padding(top = 10.dp)
                                     .padding(horizontal = 12.dp),
                         ) {
-                            SearchType.entries.forEach { id ->
+                            SearchType.entries.filter { it != SearchType.PODCASTS }.forEach { id ->
                                 val isSelected = id == searchScreenState.searchType
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Chip(

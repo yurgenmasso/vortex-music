@@ -35,6 +35,7 @@ import com.maxrave.simpmusic.ui.screen.onboarding.VORTEX_FAVORITE_ARTISTS_KEY
 import com.maxrave.simpmusic.ui.screen.onboarding.VORTEX_FAVORITE_GENRES_KEY
 import com.maxrave.simpmusic.ui.screen.onboarding.VORTEX_GENRE_OPTIONS
 import com.maxrave.simpmusic.ui.screen.onboarding.VORTEX_REGION_INITIALIZED_KEY
+import com.maxrave.simpmusic.ui.screen.onboarding.VortexGenreCatalog
 import org.koin.core.component.inject
 import com.maxrave.domain.data.model.home.chart.Chart
 import com.maxrave.domain.data.model.mood.Mood
@@ -82,10 +83,17 @@ class HomeViewModel(
     private val _personalizedPicks = MutableStateFlow<List<SongsResult>>(emptyList())
     val personalizedPicks: StateFlow<List<SongsResult>> = _personalizedPicks
 
+    private val _autoMixSongs = MutableStateFlow<List<SongsResult>>(emptyList())
+    val autoMixSongs: StateFlow<List<SongsResult>> = _autoMixSongs
+
+    private val _currentRegionCode = MutableStateFlow(VortexGenreCatalog.DEFAULT_TESTING_REGION_CODE)
+    val currentRegionCode: StateFlow<String> = _currentRegionCode
+
     private val _activeMoodSongs = MutableStateFlow<List<SongsResult>>(emptyList())
     val activeMoodSongs: StateFlow<List<SongsResult>> = _activeMoodSongs
 
     private var moodSongsJob: Job? = null
+    private var autoMixJob: Job? = null
 
     private var _homeListState = MutableStateFlow<ListState>(ListState.IDLE)
     val homeListState: StateFlow<ListState> = _homeListState
@@ -329,6 +337,43 @@ class HomeViewModel(
         val strictDiverse = diversifySongs(buckets, maxPerArtist = 1, maxTotal = 15)
         _personalizedPicks.value =
             if (strictDiverse.size >= 6) strictDiverse else diversifySongs(buckets, maxPerArtist = 2, maxTotal = 15)
+        loadAutoMixes(genres, artists)
+    }
+
+    private fun loadAutoMixes(
+        genres: List<String>,
+        artists: List<String>,
+    ) {
+        autoMixJob?.cancel()
+        autoMixJob =
+            viewModelScope.launch {
+                val lang = dataStoreManager.getString(SELECTED_LANGUAGE).first() ?: "es-ES"
+                val isSpanish = lang.startsWith("es", ignoreCase = true)
+                val regionalTop = VortexGenreCatalog.orderedGenres(_currentRegionCode.value).take(3)
+                val userGenreTerms =
+                    genres.mapNotNull { id ->
+                        VORTEX_GENRE_OPTIONS.firstOrNull { it.id == id }?.queryTerm
+                    }
+                val mixQueries =
+                    buildList {
+                        regionalTop.forEach { add(it.queryFor(isSpanish)) }
+                        userGenreTerms.take(2).forEach { add(if (isSpanish) "$it mix variado" else "$it discovery mix") }
+                        artists.take(1).forEach { add(if (isSpanish) "radio parecida a $it" else "radio similar to $it") }
+                    }.distinct().take(4)
+
+                val buckets = mutableListOf<List<SongsResult>>()
+                for (q in mixQueries) {
+                    runCatching {
+                        val res = searchRepository.getSearchDataSong(q).first { it !is Resource.Error || it.data != null }
+                        if (res is Resource.Success) {
+                            res.data?.take(8)?.let { buckets.add(it) }
+                        }
+                    }
+                }
+                val diverse = diversifySongs(buckets, maxPerArtist = 1, maxTotal = 10)
+                _autoMixSongs.value =
+                    if (diverse.size >= 5) diverse else diversifySongs(buckets, maxPerArtist = 2, maxTotal = 10)
+            }
     }
 
     fun playPersonalizedSong(
@@ -380,7 +425,12 @@ class HomeViewModel(
                 val artists = artistsRaw?.split("|")?.map { it.trim() }?.filter { it.isNotEmpty() }.orEmpty()
                 genres to artists
             }.distinctUntilChanged().collect { (genres, artists) ->
-                loadPersonalizedPicks(genres, artists)
+                if (genres.isEmpty() && artists.isEmpty()) {
+                    _personalizedPicks.value = emptyList()
+                    loadAutoMixes(emptyList(), emptyList())
+                } else {
+                    loadPersonalizedPicks(genres, artists)
+                }
             }
         }
         viewModelScope.launch {
@@ -411,6 +461,9 @@ class HomeViewModel(
                 launch {
                     dataStoreManager.location.distinctUntilChanged().collect {
                         regionCode = it
+                        if (it.isNotBlank() && !it.equals("VN", ignoreCase = true)) {
+                            _currentRegionCode.value = it.uppercase()
+                        }
                         getHomeItemList(params.value)
                     }
                 }
@@ -667,6 +720,7 @@ class HomeViewModel(
         super.onCleared()
         homeJob?.cancel()
         moodSongsJob?.cancel()
+        autoMixJob?.cancel()
     }
 
     companion object {

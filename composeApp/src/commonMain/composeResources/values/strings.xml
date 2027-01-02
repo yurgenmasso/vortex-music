@@ -1955,4 +1955,8 @@ In Vortex Music, only playlist files in our own format can be imported.</string>
     <string name="vortex_location_banner_text">Enable location to order music genres by your country.</string>
     <string name="vortex_location_country_setting">Music country &amp; region</string>
     <string name="vortex_location_not_active">Location not active</string>
+    <string name="vortex_onboarding_news_consent">By continuing, you agree to receive official Vortex Core news and updates (you can disable them anytime in Settings).</string>
+    <string name="vortex_news_notifications_section">Notifications</string>
+    <string name="vortex_news_notifications_title">Vortex Core news &amp; updates</string>
+    <string name="vortex_news_notifications_subtitle">Receive alerts for official launches, events, and updates from the Vortex Core ecosystem</string>
 </resources>

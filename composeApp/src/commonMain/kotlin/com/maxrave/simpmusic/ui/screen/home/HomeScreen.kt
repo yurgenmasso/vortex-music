@@ -873,7 +873,9 @@ fun HomeScreen(
                                 },
                                 onOpenGenreFallback = { query ->
                                     VortexGenreNavigation.requestGenreSearch(query)
-                                    navController.navigate(SearchDestination)
+                                    navController.navigate(SearchDestination) {
+                                        launchSingleTop = true
+                                    }
                                 },
                                 onLoadMore = {
                                     if (homeListState == ListState.IDLE) {
@@ -908,7 +910,9 @@ fun HomeScreen(
                                 },
                                 onOpenGenreFallback = { query ->
                                     VortexGenreNavigation.requestGenreSearch(query)
-                                    navController.navigate(SearchDestination)
+                                    navController.navigate(SearchDestination) {
+                                        launchSingleTop = true
+                                    }
                                 },
                                 onScrolling = { isTop ->
                                     modeAtTop = isTop
@@ -925,7 +929,9 @@ fun HomeScreen(
                                 navController = navController,
                                 onOpenGenreFallback = { query ->
                                     VortexGenreNavigation.requestGenreSearch(query)
-                                    navController.navigate(SearchDestination)
+                                    navController.navigate(SearchDestination) {
+                                        launchSingleTop = true
+                                    }
                                 },
                                 onScrolling = { isTop ->
                                     modeAtTop = isTop

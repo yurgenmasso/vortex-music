@@ -768,14 +768,8 @@ fun NowPlayingScreenContent(
             onShowAddToPlaylist = { showAddToPlaylistDirectly = true },
             onToggleDownload = { sharedViewModel.toggleDownloadCurrentSong() },
             onShowEqualizer = { showEqualizerSheet = true },
-            onShowComments = {
-                commentDraft = ""
-                showCommentsSheet = true
-            },
-            onWriteComment = { draft ->
-                commentDraft = draft
-                showCommentsSheet = true
-            },
+            onShowComments = {},
+            onWriteComment = {},
             onShowAgent = { showAgentSheet = true },
             onShowFullscreenLyrics = { showFullscreenLyrics = true },
             onShowVoteDialog = { showVoteDialog = true },

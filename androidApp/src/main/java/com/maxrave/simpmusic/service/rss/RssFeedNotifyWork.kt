@@ -63,49 +63,10 @@ class RssFeedNotifyWork(
 
     override suspend fun doWork(): Result =
         withContext(Dispatchers.IO) {
-            // Record nothing while notifications are off, so posts still inside the window
-            // are shown once the user allows them instead of being marked as pushed unseen.
-            if (!NotificationManagerCompat.from(applicationContext).areNotificationsEnabled()) {
-                Logger.w(TAG, "doWork: notifications are disabled, skipping")
-                return@withContext Result.success()
-            }
-            try {
-                Logger.w(TAG, "doWork: fetching $FEED_URL")
-                val items = parseRss(fetchFeed(FEED_URL))
-                val nowMillis = System.currentTimeMillis()
-                val seenSlugs = HashSet<String>()
-
-                // Oldest first so notifications arrive in chronological order.
-                items.sortedBy { it.pubMillis }.forEach { item ->
-                    val withinWindow = item.pubMillis > 0L && (nowMillis - item.pubMillis) <= WINDOW_MS
-                    val slug = item.link.slug()
-                    if (withinWindow && seenSlugs.add(slug) && !isPushed(item.link, slug)) {
-                        // Insert before notifying: a failed insert then retries without a second alert.
-                        commonRepository.insertNotification(
-                            NotificationEntity(
-                                channelId = "",
-                                name = item.title,
-                                type = NotificationEntity.TYPE_BLOG,
-                                link = item.link,
-                                description = item.description,
-                                time = if (item.pubMillis > 0L) epochMillisToLocalDateTime(item.pubMillis) else now(),
-                            ),
-                        )
-                        NotificationHandler.createBlogNotificationChannel(applicationContext)
-                        NotificationHandler.createBlogNotification(
-                            context = applicationContext,
-                            title = item.title,
-                            text = item.description,
-                            url = item.link,
-                        )
-                        Logger.w(TAG, "Pushed blog notification: ${item.title}")
-                    }
-                }
-                Result.success()
-            } catch (e: Exception) {
-                Logger.e(TAG, "doWork failed: ${e.message}")
-                Result.retry()
-            }
+            // Disabled in Vortex Music v1.8.0: external SimpMusic / third-party AI RSS feeds
+            // are permanently replaced by VortexNewsNotificationWorker.
+            Logger.d(TAG, "External RSS worker disabled in Vortex Music")
+            Result.success()
         }
 
     // Through the app's engine, so the proxy, Secure DNS and "Downloaded music only" apply here too.

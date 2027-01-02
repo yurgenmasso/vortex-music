@@ -293,36 +293,8 @@ object IosBackgroundWork {
     )
 
     private suspend fun checkBlog() {
-        // Record nothing while notifications are off, so posts still inside the window are shown
-        // once the user allows them, as Android does.
-        if (!notificationsAllowed()) return
-        val commonRepository = getKoin().get<CommonRepository>()
-        val xml =
-            HttpClient(getEngine()).use { client ->
-                client.get(FEED_URL) { header("User-Agent", "SimpMusic") }.bodyAsText()
-            }
-        val nowMillis = nowMs()
-        val seenSlugs = HashSet<String>()
-        parseRss(xml).sortedBy { it.pubMillis }.forEach { item ->
-            val withinWindow = item.pubMillis > 0L && (nowMillis - item.pubMillis) <= WINDOW_MS
-            val slug = item.link.slug()
-            if (withinWindow && seenSlugs.add(slug) &&
-                !commonRepository.isNotificationExists(item.link) &&
-                !commonRepository.isNotificationExists(LEGACY_POST_URL + slug)
-            ) {
-                commonRepository.insertNotification(
-                    NotificationEntity(
-                        channelId = "",
-                        name = item.title,
-                        type = NotificationEntity.TYPE_BLOG,
-                        link = item.link,
-                        description = item.description,
-                        time = if (item.pubMillis > 0L) epochMillisToLocalDateTime(item.pubMillis) else now(),
-                    ),
-                )
-                post("blog-$slug", item.title, item.description, item.link)
-            }
-        }
+        // Disabled in Vortex Music v1.8.0: external SimpMusic / third-party RSS feed removed.
+        return
     }
 
     private fun parseRss(xml: String): List<RssItem> {

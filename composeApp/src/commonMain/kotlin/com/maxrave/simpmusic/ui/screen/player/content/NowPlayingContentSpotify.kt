@@ -1078,20 +1078,25 @@ fun NowPlayingContentSpotify(
                                             // playlist/queue buttons off the end of this SpaceBetween row.
                                             Row(
                                                 modifier = Modifier.weight(1f, fill = false),
-                                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                                horizontalArrangement = Arrangement.spacedBy(10.dp),
                                                 verticalAlignment = Alignment.CenterVertically,
                                             ) {
                                                 IconButton(
                                                     modifier =
                                                         Modifier
-                                                            .size(24.dp)
+                                                            .size(52.dp)
                                                             .aspectRatio(1f)
                                                             .clip(CircleShape),
                                                     onClick = {
                                                         actions.onShowInfo()
                                                     },
                                                 ) {
-                                                    Icon(imageVector = SimpIcons.Info, tint = Color.White, contentDescription = "")
+                                                    Icon(
+                                                        imageVector = SimpIcons.Info,
+                                                        tint = Color.White,
+                                                        contentDescription = "",
+                                                        modifier = Modifier.size(32.dp),
+                                                    )
                                                 }
                                                 // Where the sound goes: the phone's own outputs and the Cast
                                                 // receivers in one sheet, the same one the Apple Music style opens.
@@ -1102,7 +1107,7 @@ fun NowPlayingContentSpotify(
                                                     IconButton(
                                                         modifier =
                                                             Modifier
-                                                                .size(24.dp)
+                                                                .size(52.dp)
                                                                 .aspectRatio(1f)
                                                                 .clip(CircleShape),
                                                         onClick = { showOutputSheet = true },
@@ -1111,11 +1116,11 @@ fun NowPlayingContentSpotify(
                                                             imageVector = SimpIcons.Headphones,
                                                             tint = if (state.castState.isRemote) Color.Cyan else Color.White,
                                                             contentDescription = stringResource(Res.string.audio_output),
+                                                            modifier = Modifier.size(32.dp),
                                                         )
                                                     }
                                                 }
-                                                // The receiver's name sits beside the output button it belongs to. Weighted so a long
-                                                // name ellipsizes in what is left instead of pushing Comments out of the row.
+                                                // The receiver's name sits beside the output button it belongs to.
                                                 AnimatedVisibility(
                                                     visible = state.castState.isRemote,
                                                     modifier = Modifier.weight(1f, fill = false),
@@ -1132,29 +1137,9 @@ fun NowPlayingContentSpotify(
                                                         overflow = TextOverflow.Ellipsis,
                                                     )
                                                 }
-                                                // Comments: YouTube Music's comment sheet for this track. The bubble
-                                                // fills its 20×20 live area, so its corners reach 13.3dp from the
-                                                // centre, past the 24dp circle the buttons beside it clip to: this
-                                                // one clips to 28dp in the same 24dp slot.
-                                                Box(modifier = Modifier.size(24.dp)) {
-                                                    FeatureTip("player_comments", Modifier.requiredSize(28.dp)) {
-                                                        IconButton(
-                                                            modifier = Modifier.fillMaxSize().clip(CircleShape),
-                                                            onClick = {
-                                                                actions.onShowComments()
-                                                            },
-                                                        ) {
-                                                            Icon(
-                                                                imageVector = SimpIcons.CommentOutline,
-                                                                tint = Color.White,
-                                                                contentDescription = stringResource(Res.string.comments),
-                                                            )
-                                                        }
-                                                    }
-                                                }
                                                 if (state.hasAgent) {
                                                     IconButton(
-                                                        modifier = Modifier.size(24.dp).clip(CircleShape),
+                                                        modifier = Modifier.size(52.dp).clip(CircleShape),
                                                         onClick = actions.onShowAgent,
                                                     ) {
                                                         AgentMark(tint = Color.White)
@@ -1163,14 +1148,14 @@ fun NowPlayingContentSpotify(
                                             }
 
                                             Row(
-                                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                                horizontalArrangement = Arrangement.spacedBy(10.dp),
                                                 verticalAlignment = Alignment.CenterVertically,
                                             ) {
-                                                // NEW: Add to Playlist Button (Center-Right)
+                                                // Add to Playlist Button
                                                 IconButton(
                                                     modifier =
                                                         Modifier
-                                                            .size(24.dp)
+                                                            .size(52.dp)
                                                             .aspectRatio(1f)
                                                             .clip(CircleShape),
                                                     onClick = {
@@ -1181,15 +1166,16 @@ fun NowPlayingContentSpotify(
                                                         imageVector = SimpIcons.PlaylistAdd,
                                                         tint = Color.White,
                                                         contentDescription = "Add to Playlist",
+                                                        modifier = Modifier.size(32.dp),
                                                     )
                                                 }
 
-                                                // Queue Button (Right)
+                                                // Queue Button
                                                 FeatureTip("player_queue") {
                                                     IconButton(
                                                         modifier =
                                                             Modifier
-                                                                .size(24.dp)
+                                                                .size(52.dp)
                                                                 .aspectRatio(1f)
                                                                 .clip(CircleShape),
                                                         onClick = {
@@ -1200,6 +1186,7 @@ fun NowPlayingContentSpotify(
                                                             imageVector = SimpIcons.QueueMusic,
                                                             tint = Color.White,
                                                             contentDescription = "",
+                                                            modifier = Modifier.size(32.dp),
                                                         )
                                                     }
                                                 }

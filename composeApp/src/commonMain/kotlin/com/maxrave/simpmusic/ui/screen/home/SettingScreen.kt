@@ -211,6 +211,9 @@ import simpmusic.composeapp.generated.resources.vortex_location_activate_action
 import simpmusic.composeapp.generated.resources.vortex_location_country_setting
 import simpmusic.composeapp.generated.resources.vortex_location_not_active
 import simpmusic.composeapp.generated.resources.vortex_media_quality_sub
+import simpmusic.composeapp.generated.resources.vortex_news_notifications_section
+import simpmusic.composeapp.generated.resources.vortex_news_notifications_subtitle
+import simpmusic.composeapp.generated.resources.vortex_news_notifications_title
 import simpmusic.composeapp.generated.resources.warning
 
 private enum class SettingsSection {
@@ -302,6 +305,7 @@ fun SettingScreen(
         }
     }
 
+    val vortexNewsNotificationsEnabled by sharedViewModel.getVortexNewsNotificationsEnabled().collectAsStateWithLifecycle(initialValue = true)
     val footerText = stringResource(Res.string.vortex_footer_version, now().year.toString(), VersionManager.getVersionName())
     val settingBarTint = MaterialTheme.colorScheme.background
 
@@ -375,6 +379,18 @@ fun SettingScreen(
                                     enabled = false,
                                     onClick = {},
                                 )
+                            }
+                            item(key = "cat_vortex_news_notifications") {
+                                SettingGroup(title = stringResource(Res.string.vortex_news_notifications_section)) {
+                                    SettingItem(
+                                        title = stringResource(Res.string.vortex_news_notifications_title),
+                                        subtitle = stringResource(Res.string.vortex_news_notifications_subtitle),
+                                        switch =
+                                            vortexNewsNotificationsEnabled to { enabled ->
+                                                sharedViewModel.setVortexNewsNotificationsEnabled(enabled)
+                                            },
+                                    )
+                                }
                             }
                             item(key = "cat_about") {
                                 VortexSettingsCategoryCard(

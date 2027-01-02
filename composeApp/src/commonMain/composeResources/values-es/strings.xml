@@ -1916,4 +1916,8 @@ En Vortex Music solo se pueden importar archivos de listas en formato compatible
     <string name="vortex_location_banner_text">Activa tu ubicación para ordenar los géneros musicales según tu país.</string>
     <string name="vortex_location_country_setting">País y región musical</string>
     <string name="vortex_location_not_active">Ubicación no activada</string>
+    <string name="vortex_onboarding_news_consent">Al continuar, aceptas recibir noticias y novedades oficiales de Vortex Core (puedes desactivarlas en Ajustes en cualquier momento).</string>
+    <string name="vortex_news_notifications_section">Notificaciones</string>
+    <string name="vortex_news_notifications_title">Noticias y novedades de Vortex Core</string>
+    <string name="vortex_news_notifications_subtitle">Recibe avisos de lanzamientos, eventos y novedades oficiales del ecosistema Vortex Core</string>
 </resources>

@@ -916,21 +916,6 @@ internal fun AppleMusicActionRow(
                     highlighted = room.inRoom,
                     onClick = onOpenListenTogether,
                 )
-                Box(
-                    modifier =
-                        Modifier
-                            .width(1.dp)
-                            .fillMaxHeight()
-                            .background(Color.White.copy(alpha = 0.20f)),
-                )
-                FeatureTip("player_comments") {
-                    AppleMusicCapsuleSegment(
-                        icon = SimpIcons.CommentOutline,
-                        width = segmentWidth,
-                        highlighted = false,
-                        onClick = onOpenComments,
-                    )
-                }
                 if (openAgent != null) {
                     Box(
                         modifier =

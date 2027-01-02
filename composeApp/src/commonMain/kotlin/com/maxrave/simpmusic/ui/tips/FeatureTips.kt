@@ -117,7 +117,6 @@ val FeatureTips: List<FeatureTipSpec> =
         FeatureTipSpec("search_filters", "0", TipPlatforms.ALL, Res.string.tip_search_filters_title, Res.string.tip_search_filters_body),
         FeatureTipSpec("player_output", "2.10.0", TipPlatforms.ALL, Res.string.tip_player_output_title, Res.string.tip_player_output_body),
         FeatureTipSpec("player_lyrics", "0", TipPlatforms.ALL, Res.string.tip_player_lyrics_title, Res.string.tip_player_lyrics_body),
-        FeatureTipSpec("player_comments", "2.4.0", TipPlatforms.ALL, Res.string.tip_player_comments_title, Res.string.tip_player_comments_body),
         FeatureTipSpec("player_queue", "0", TipPlatforms.ALL, Res.string.tip_player_queue_title, Res.string.tip_player_queue_body),
         FeatureTipSpec("lyrics_share", "0", TipPlatforms.ALL, Res.string.tip_lyrics_share_title, Res.string.tip_lyrics_share_body),
         FeatureTipSpec("menu_find_lyrics", "2.9.0", TipPlatforms.ALL, Res.string.tip_menu_find_lyrics_title, Res.string.tip_menu_find_lyrics_body),

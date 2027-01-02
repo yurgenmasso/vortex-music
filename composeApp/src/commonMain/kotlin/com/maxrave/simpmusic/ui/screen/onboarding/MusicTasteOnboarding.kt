@@ -84,11 +84,13 @@ import simpmusic.composeapp.generated.resources.onboarding_next
 import simpmusic.composeapp.generated.resources.onboarding_skip
 import simpmusic.composeapp.generated.resources.onboarding_step_indicator
 import simpmusic.composeapp.generated.resources.onboarding_welcome_title
+import simpmusic.composeapp.generated.resources.vortex_onboarding_news_consent
 
 const val VORTEX_ONBOARDING_DONE_KEY = "vortex_onboarding_done"
 const val VORTEX_FAVORITE_GENRES_KEY = "vortex_favorite_genres"
 const val VORTEX_FAVORITE_ARTISTS_KEY = "vortex_favorite_artists"
 const val VORTEX_REGION_INITIALIZED_KEY = "vortex_region_initialized"
+const val VORTEX_NEWS_NOTIFICATIONS_ENABLED_KEY = "vortex_news_notifications_enabled"
 
 private const val ONBOARDING_REQUIRED_COUNT = 3
 private const val ONBOARDING_GENRE_DISPLAY_COUNT = 28
@@ -415,9 +417,21 @@ fun MusicTasteOnboardingScreen(
                 Spacer(Modifier.height(24.dp))
             }
 
+            // Vortex Core notifications consent note (enabled by default, toggleable in Settings)
+            Text(
+                text = stringResource(Res.string.vortex_onboarding_news_consent),
+                style = typo().bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp, bottom = 4.dp),
+            )
+
             // Bottom action buttons with guaranteed high contrast across all themes (including Sand/Light)
             Row(
-                modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

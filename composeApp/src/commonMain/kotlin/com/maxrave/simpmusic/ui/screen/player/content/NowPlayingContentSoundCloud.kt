@@ -754,9 +754,6 @@ private fun NowPlayingSoundCloudLayout(
                     buttonSize = 40.dp,
                     iconSize = 22.dp,
                 )
-                FeatureTip("player_comments") {
-                    RippleIconButton(imageVector = SimpIcons.CommentOutline, tint = colors.onSurface, onClick = actions.onShowComments)
-                }
                 RippleIconButton(
                     imageVector = SimpIcons.Shuffle,
                     tint = if (state.controllerState.isShuffle) colors.primary else colors.onSurface,

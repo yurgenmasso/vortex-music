@@ -41,7 +41,9 @@ import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import com.eygraber.uri.toKmpUriOrNull
@@ -57,11 +59,14 @@ import com.maxrave.domain.mediaservice.handler.ToastType
 import com.maxrave.domain.repository.LibrarySyncPhoneRepository
 import com.maxrave.logger.Logger
 import com.maxrave.media3.di.setServiceActivitySession
-import com.maxrave.simpmusic.service.rss.RssFeedNotifyWork
-import com.maxrave.simpmusic.service.test.notification.NotifyWork
+import com.maxrave.simpmusic.service.vortexnews.VortexNewsNotificationWorker
+import com.maxrave.simpmusic.ui.screen.onboarding.VORTEX_NEWS_NOTIFICATIONS_ENABLED_KEY
+import com.maxrave.simpmusic.ui.screen.onboarding.VORTEX_ONBOARDING_DONE_KEY
 import com.maxrave.simpmusic.utils.ComposeResUtils
 import com.maxrave.simpmusic.utils.VersionManager
 import com.maxrave.simpmusic.viewModel.SharedViewModel
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.koin.android.ext.android.inject
@@ -221,64 +226,26 @@ class MainActivity : AppCompatActivity() {
                 ),
         )
         viewModel.checkIsRestoring()
-        val request =
-            PeriodicWorkRequestBuilder<NotifyWork>(
-                12L,
-                TimeUnit.HOURS,
-            ).addTag("Worker Test")
-                .setConstraints(
-                    Constraints
-                        .Builder()
-                        .setRequiredNetworkType(NetworkType.CONNECTED)
-                        .build(),
-                ).build()
-        WorkManager.getInstance(this).enqueueUniquePeriodicWork(
-            "Artist Worker",
-            ExistingPeriodicWorkPolicy.KEEP,
-            request,
-        )
-        lifecycleScope.launch {
-            dataStoreManager.blogNotificationEnabled.collect { enabled ->
-                if (enabled == DataStoreManager.TRUE) {
-                    val rssRequest =
-                        PeriodicWorkRequestBuilder<RssFeedNotifyWork>(
-                            24L,
-                            TimeUnit.HOURS,
-                        ).addTag("Blog RSS Worker")
-                            .setConstraints(
-                                Constraints
-                                    .Builder()
-                                    .setRequiredNetworkType(NetworkType.CONNECTED)
-                                    .build(),
-                            ).build()
-                    WorkManager.getInstance(this@MainActivity).enqueueUniquePeriodicWork(
-                        "Blog RSS Worker",
-                        ExistingPeriodicWorkPolicy.KEEP,
-                        rssRequest,
-                    )
-                } else {
-                    WorkManager.getInstance(this@MainActivity).cancelUniqueWork("Blog RSS Worker")
-                }
-            }
-        }
+        // Permanently cancel legacy external RSS & artist workers: Vortex Music only sends
+        // media playback notifications and official Vortex Core corporate news.
+        val workManager = WorkManager.getInstance(this)
+        workManager.cancelUniqueWork("Blog RSS Worker")
+        workManager.cancelUniqueWork("Artist Worker")
 
-        if (!EasyPermissions.hasPermissions(this, Manifest.permission.POST_NOTIFICATIONS)) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                val doNotAsk = getString("notification_permission_do_not_ask")
-                if (doNotAsk != "true") {
-                    val wasAsked = getString("notification_permission_asked")
-                    if (wasAsked != "true") {
-                        // First time: request system permission
-                        EasyPermissions.requestPermissions(
-                            this,
-                            runBlocking { ComposeResUtils.getResString(ComposeResUtils.StringType.NOTIFICATION_REQUEST) },
-                            1,
-                            Manifest.permission.POST_NOTIFICATIONS,
-                        )
-                        putString("notification_permission_asked", "true")
-                    } else {
-                        // Already asked before: show custom dialog with "Don't show again"
-                        viewModel.showNotificationPermissionDialog()
+        lifecycleScope.launch {
+            combine(
+                dataStoreManager.getString(VORTEX_ONBOARDING_DONE_KEY),
+                dataStoreManager.getString(VORTEX_NEWS_NOTIFICATIONS_ENABLED_KEY),
+            ) { onboardingDone, newsEnabled ->
+                (onboardingDone == "true") to (newsEnabled != "false")
+            }.collect { (onboardingDone, newsEnabled) ->
+                if (!newsEnabled) {
+                    workManager.cancelUniqueWork(VortexNewsNotificationWorker.UNIQUE_INITIAL_WORK_NAME)
+                    workManager.cancelUniqueWork(VortexNewsNotificationWorker.UNIQUE_PERIODIC_WORK_NAME)
+                } else if (onboardingDone) {
+                    requestNotificationPermissionIfNeeded()
+                    if (hasNotificationPermission()) {
+                        scheduleVortexCoreNewsNotifications()
                     }
                 }
             }
@@ -356,8 +323,81 @@ class MainActivity : AppCompatActivity() {
 
     private fun getString(key: String): String? = viewModel.getString(key)
 
+    private fun hasNotificationPermission(): Boolean =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+            EasyPermissions.hasPermissions(this, Manifest.permission.POST_NOTIFICATIONS)
+
+    private fun requestNotificationPermissionIfNeeded() {
+        if (hasNotificationPermission()) return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val doNotAsk = getString("notification_permission_do_not_ask")
+            if (doNotAsk != "true") {
+                val wasAsked = getString("notification_permission_asked")
+                if (wasAsked != "true") {
+                    EasyPermissions.requestPermissions(
+                        this,
+                        runBlocking { ComposeResUtils.getResString(ComposeResUtils.StringType.NOTIFICATION_REQUEST) },
+                        NOTIFICATION_PERMISSION_REQUEST_CODE,
+                        Manifest.permission.POST_NOTIFICATIONS,
+                    )
+                    putString("notification_permission_asked", "true")
+                } else {
+                    viewModel.showNotificationPermissionDialog()
+                }
+            }
+        }
+    }
+
+    private fun scheduleVortexCoreNewsNotifications() {
+        val workManager = WorkManager.getInstance(this)
+        val initialRequest =
+            OneTimeWorkRequestBuilder<VortexNewsNotificationWorker>()
+                .addTag(VortexNewsNotificationWorker.UNIQUE_INITIAL_WORK_NAME)
+                .build()
+        workManager.enqueueUniqueWork(
+            VortexNewsNotificationWorker.UNIQUE_INITIAL_WORK_NAME,
+            ExistingWorkPolicy.KEEP,
+            initialRequest,
+        )
+
+        val periodicRequest =
+            PeriodicWorkRequestBuilder<VortexNewsNotificationWorker>(
+                VortexNewsNotificationWorker.DEFAULT_INTERVAL_HOURS,
+                TimeUnit.HOURS,
+            ).addTag(VortexNewsNotificationWorker.UNIQUE_PERIODIC_WORK_NAME)
+                .setInitialDelay(VortexNewsNotificationWorker.DEFAULT_INTERVAL_HOURS, TimeUnit.HOURS)
+                .build()
+        workManager.enqueueUniquePeriodicWork(
+            VortexNewsNotificationWorker.UNIQUE_PERIODIC_WORK_NAME,
+            ExistingPeriodicWorkPolicy.KEEP,
+            periodicRequest,
+        )
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray,
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        EasyPermissions.onRequestPermissionsResult(requestCode, permissions, grantResults, this)
+        if (requestCode == NOTIFICATION_PERMISSION_REQUEST_CODE && hasNotificationPermission()) {
+            lifecycleScope.launch {
+                val newsEnabled =
+                    dataStoreManager.getString(VORTEX_NEWS_NOTIFICATIONS_ENABLED_KEY).first() != "false"
+                if (newsEnabled) {
+                    scheduleVortexCoreNewsNotifications()
+                }
+            }
+        }
+    }
+
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         viewModel.activityRecreate()
+    }
+
+    companion object {
+        private const val NOTIFICATION_PERMISSION_REQUEST_CODE = 1
     }
 }

@@ -264,13 +264,19 @@ fun SearchScreen(
         }
     }
 
-    val pendingGenreQuery by VortexGenreNavigation.pendingGenreQuery.collectAsStateWithLifecycle()
-    LaunchedEffect(pendingGenreQuery) {
-        val pending = VortexGenreNavigation.consumePendingGenreSearch()
-        if (!pending.isNullOrBlank()) {
+    val pendingGenreRequest by VortexGenreNavigation.pendingGenreRequest.collectAsStateWithLifecycle()
+    LaunchedEffect(pendingGenreRequest?.id) {
+        val request = pendingGenreRequest ?: return@LaunchedEffect
+        VortexGenreNavigation.consumePendingGenreSearch(request.id)
+        val pending = request.query.trim()
+        if (pending.isNotEmpty()) {
             searchText = pending
-            isSearchSubmitted = true
+            isExpanded = false
             isFocused = false
+            isSearchSubmitted = true
+            searchUIType = SearchUIType.SEARCH_RESULTS
+            focusManager.clearFocus()
+            keyboardController?.hide()
             searchViewModel.setSearchType(SearchType.ALL)
             searchViewModel.insertSearchHistory(pending)
             searchViewModel.searchAll(pending)
@@ -720,12 +726,15 @@ fun SearchScreen(
                                     accentColor = genre.accentColor,
                                     onClick = {
                                         val query = genre.queryEs
-                                        searchText = label
-                                        isSearchSubmitted = true
+                                        searchText = query
+                                        isExpanded = false
                                         isFocused = false
+                                        isSearchSubmitted = true
+                                        searchUIType = SearchUIType.SEARCH_RESULTS
                                         focusManager.clearFocus()
+                                        keyboardController?.hide()
                                         searchViewModel.setSearchType(SearchType.ALL)
-                                        searchViewModel.insertSearchHistory(label)
+                                        searchViewModel.insertSearchHistory(query)
                                         searchViewModel.searchAll(query)
                                     },
                                     modifier = Modifier.fillMaxWidth(),
@@ -1241,7 +1250,7 @@ fun SearchScreen(
                                     text = stringResource(id.toStringRes()),
                                     backdrop = chipBackdrop,
                                 ) {
-                                    searchViewModel.setSearchType(id)
+                                    searchViewModel.selectSearchType(id, searchText)
                                 }
                                 Spacer(modifier = Modifier.width(4.dp))
                             }

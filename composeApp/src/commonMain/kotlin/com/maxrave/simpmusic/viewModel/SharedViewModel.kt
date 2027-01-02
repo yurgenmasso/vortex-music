@@ -124,6 +124,7 @@ import com.maxrave.simpmusic.ui.screen.onboarding.VORTEX_FAVORITE_ARTISTS_KEY
 import com.maxrave.simpmusic.ui.screen.onboarding.VORTEX_FAVORITE_GENRES_KEY
 import com.maxrave.simpmusic.ui.screen.onboarding.VORTEX_LOCALE_INITIALIZED_KEY
 import com.maxrave.simpmusic.ui.screen.onboarding.VORTEX_LOCATION_PROMPTED_KEY
+import com.maxrave.simpmusic.ui.screen.onboarding.VORTEX_NEWS_NOTIFICATIONS_ENABLED_KEY
 import com.maxrave.simpmusic.ui.screen.onboarding.VORTEX_ONBOARDING_DONE_KEY
 import com.maxrave.simpmusic.ui.screen.onboarding.VortexLocalePolicy
 import com.maxrave.simpmusic.ui.theme.TEXT_SIZE_KEY
@@ -2600,13 +2601,31 @@ class SharedViewModel(
         viewModelScope.launch {
             dataStoreManager.putString(VORTEX_FAVORITE_GENRES_KEY, genres.joinToString(","))
             dataStoreManager.putString(VORTEX_FAVORITE_ARTISTS_KEY, artists.joinToString("|"))
+            if (dataStoreManager.getString(VORTEX_NEWS_NOTIFICATIONS_ENABLED_KEY).first().isNullOrBlank()) {
+                dataStoreManager.putString(VORTEX_NEWS_NOTIFICATIONS_ENABLED_KEY, "true")
+            }
             dataStoreManager.putString(VORTEX_ONBOARDING_DONE_KEY, "true")
         }
     }
 
     fun skipOnboarding() {
         viewModelScope.launch {
+            if (dataStoreManager.getString(VORTEX_NEWS_NOTIFICATIONS_ENABLED_KEY).first().isNullOrBlank()) {
+                dataStoreManager.putString(VORTEX_NEWS_NOTIFICATIONS_ENABLED_KEY, "true")
+            }
             dataStoreManager.putString(VORTEX_ONBOARDING_DONE_KEY, "true")
+        }
+    }
+
+    fun getVortexNewsNotificationsEnabled(): Flow<Boolean> =
+        dataStoreManager.getString(VORTEX_NEWS_NOTIFICATIONS_ENABLED_KEY).map { it != "false" }
+
+    fun setVortexNewsNotificationsEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            dataStoreManager.putString(
+                VORTEX_NEWS_NOTIFICATIONS_ENABLED_KEY,
+                if (enabled) "true" else "false",
+            )
         }
     }
 

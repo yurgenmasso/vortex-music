@@ -26,6 +26,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.BitmapFactory
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
@@ -97,7 +98,7 @@ object NotificationHandler {
         val builder =
             NotificationCompat
                 .Builder(context, CHANNEL_ID)
-                .setSmallIcon(R.drawable.mono)
+                .setSmallIcon(R.drawable.ic_stat_vortex)
                 .setContentTitle(noti.name)
                 .setContentText(
                     if (noti.single.isNotEmpty()) {
@@ -190,7 +191,7 @@ object NotificationHandler {
         val builder =
             NotificationCompat
                 .Builder(context, BLOG_CHANNEL_ID)
-                .setSmallIcon(R.drawable.mono)
+                .setSmallIcon(R.drawable.ic_stat_vortex)
                 .setContentTitle(title)
                 .setContentText(text)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(text))
@@ -207,6 +208,87 @@ object NotificationHandler {
                 return
             }
             notify(url.hashCode(), builder.build())
+        }
+    }
+
+    private const val VORTEX_NEWS_CHANNEL_ID = "vortex_core_news_channel"
+    private const val VORTEX_NEWS_NOTIFICATION_ID = 18001
+
+    fun createVortexNewsNotificationChannel(context: Context) {
+        val notificationManager: NotificationManager =
+            context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        if (notificationManager.getNotificationChannel(VORTEX_NEWS_CHANNEL_ID) == null) {
+            val channel =
+                NotificationChannel(
+                    VORTEX_NEWS_CHANNEL_ID,
+                    "Vortex Core · Noticias y novedades",
+                    NotificationManager.IMPORTANCE_HIGH,
+                ).apply {
+                    description = "Noticias oficiales, lanzamientos y novedades de Vortex Core en Vortex Music"
+                }
+            notificationManager.createNotificationChannel(channel)
+        }
+    }
+
+    fun createVortexNewsNotification(
+        context: Context,
+        id: String,
+        title: String,
+        body: String,
+        url: String,
+    ) {
+        val targetIntent =
+            if (url.isNotBlank()) {
+                Intent(Intent.ACTION_VIEW, url.toUri()).apply {
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                }
+            } else {
+                Intent(context, MainActivity::class.java).apply {
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                }
+            }
+        val pendingIntent =
+            PendingIntent.getActivity(
+                context,
+                id.hashCode(),
+                targetIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+
+        val largeIcon =
+            try {
+                BitmapFactory.decodeResource(context.resources, R.drawable.app_icon)
+            } catch (_: Exception) {
+                null
+            }
+
+        val builder =
+            NotificationCompat
+                .Builder(context, VORTEX_NEWS_CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_stat_vortex)
+                .setSubText("Vortex Music")
+                .setContentTitle(title)
+                .setContentText(body)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setContentIntent(pendingIntent)
+                .setAutoCancel(true)
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                .apply {
+                    if (largeIcon != null) {
+                        setLargeIcon(largeIcon)
+                    }
+                }
+
+        with(NotificationManagerCompat.from(context)) {
+            if (ActivityCompat.checkSelfPermission(
+                    context,
+                    Manifest.permission.POST_NOTIFICATIONS,
+                ) != PackageManager.PERMISSION_GRANTED
+            ) {
+                return
+            }
+            notify(VORTEX_NEWS_NOTIFICATION_ID, builder.build())
         }
     }
 }

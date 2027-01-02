@@ -980,7 +980,7 @@ private fun ExpressiveConnectedGroup(
                 imageVector = SimpIcons.Info,
                 contentDescription = "",
                 tint = colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(22.dp),
+                modifier = Modifier.size(28.dp),
             )
         }
         // Output — the phone's own outputs and the Cast receivers in one sheet, the same one the
@@ -996,7 +996,7 @@ private fun ExpressiveConnectedGroup(
                     imageVector = SimpIcons.Headphones,
                     contentDescription = stringResource(Res.string.audio_output),
                     tint = if (state.castState.isRemote) colorScheme.primary else colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(22.dp),
+                    modifier = Modifier.size(28.dp),
                 )
             }
         }
@@ -1058,12 +1058,12 @@ private fun ExpressiveConnectedGroup(
                 imageVector = SimpIcons.PlaylistAdd,
                 contentDescription = "Add to Playlist",
                 tint = colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(22.dp),
+                modifier = Modifier.size(28.dp),
             )
         }
         FeatureTip("player_queue", Modifier.weight(1f).fillMaxHeight()) {
             ExpressiveConnectedSlot(
-                shape = middle,
+                shape = if (state.hasAgent) middle else endCap,
                 onClick = { actions.onShowQueue() },
                 modifier = Modifier.fillMaxSize(),
             ) {
@@ -1071,21 +1071,7 @@ private fun ExpressiveConnectedGroup(
                     imageVector = SimpIcons.QueueMusic,
                     contentDescription = "",
                     tint = colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(22.dp),
-                )
-            }
-        }
-        FeatureTip("player_comments", Modifier.weight(1f).fillMaxHeight()) {
-            ExpressiveConnectedSlot(
-                shape = if (state.hasAgent) middle else endCap,
-                onClick = { actions.onShowComments() },
-                modifier = Modifier.fillMaxSize(),
-            ) {
-                Icon(
-                    imageVector = SimpIcons.CommentOutline,
-                    contentDescription = stringResource(Res.string.comments),
-                    tint = colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(22.dp),
+                    modifier = Modifier.size(28.dp),
                 )
             }
         }

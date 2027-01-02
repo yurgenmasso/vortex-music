@@ -135,6 +135,7 @@ import com.maxrave.simpmusic.getPlatform
 import com.maxrave.simpmusic.ui.component.AddToPlaylistModalBottomSheet
 import com.maxrave.simpmusic.ui.component.CenterLoadingBox
 import com.maxrave.simpmusic.ui.component.MoodCategoryCard
+import com.maxrave.simpmusic.ui.component.VortexGenreCard
 import com.maxrave.simpmusic.ui.component.rememberHolderPainter
 import com.maxrave.simpmusic.extension.getStringBlocking
 import com.maxrave.simpmusic.extension.toAppDeepLinkOrNull
@@ -277,7 +278,8 @@ fun SearchScreen(
     }
 
     val staticPlaceholder = stringResource(Res.string.search_placeholder_fixed)
-    val regionalGenres = remember { VortexGenreCatalog.orderedGenres() }
+    val detectedCountry by sharedViewModel.getDetectedCountryCode().collectAsStateWithLifecycle(initialValue = null)
+    val regionalGenres = remember(detectedCountry) { VortexGenreCatalog.orderedGenres(detectedCountry) }
 
     var sheetSong by remember { mutableStateOf<SongEntity?>(null) }
     var showBottomSheet by remember { mutableStateOf(false) }
@@ -712,34 +714,24 @@ fun SearchScreen(
                             }
                             items(regionalGenres, key = { "vortex_genre_${it.id}" }) { genre ->
                                 val label = stringResource(genre.labelRes)
-                                Box(
-                                    modifier =
-                                        Modifier
-                                            .fillMaxWidth()
-                                            .height(64.dp)
-                                            .clip(RoundedCornerShape(12.dp))
-                                            .background(genre.accentColor.copy(alpha = 0.22f))
-                                            .clickable {
-                                                val query = genre.queryEs
-                                                searchText = label
-                                                isSearchSubmitted = true
-                                                isFocused = false
-                                                focusManager.clearFocus()
-                                                searchViewModel.setSearchType(SearchType.ALL)
-                                                searchViewModel.insertSearchHistory(label)
-                                                searchViewModel.searchAll(query)
-                                            }.padding(horizontal = 14.dp, vertical = 10.dp),
-                                    contentAlignment = Alignment.CenterStart,
-                                ) {
-                                    Text(
-                                        text = label,
-                                        style = typo().bodyMedium,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
+                                VortexGenreCard(
+                                    genreId = genre.id,
+                                    title = label,
+                                    accentColor = genre.accentColor,
+                                    onClick = {
+                                        val query = genre.queryEs
+                                        searchText = label
+                                        isSearchSubmitted = true
+                                        isFocused = false
+                                        focusManager.clearFocus()
+                                        searchViewModel.setSearchType(SearchType.ALL)
+                                        searchViewModel.insertSearchHistory(label)
+                                        searchViewModel.searchAll(query)
+                                    },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    height = 70.dp,
+                                    illustrationSize = 40.dp,
+                                )
                             }
 
                             // 2. SECOND (clearly separated below Genres): Moods & Moments

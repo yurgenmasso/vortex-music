@@ -10,21 +10,50 @@ const val VORTEX_DEFAULT_LANGUAGE_CODE = "es-ES"
 /** DataStore flag marking that Vortex Music's initial default locale has been applied. */
 const val VORTEX_LOCALE_INITIALIZED_KEY = "vortex_locale_initialized_v1"
 
+/** DataStore key storing the user's detected or manually selected ISO-3166 alpha-2 country code. */
+const val VORTEX_DETECTED_COUNTRY_KEY = "vortex_detected_country_code"
+
+/** DataStore key marking whether the startup location prompt was already shown. */
+const val VORTEX_LOCATION_PROMPTED_KEY = "vortex_location_prompted_v1"
+
+data class VortexCountryOption(
+    val code: String,
+    val nameEs: String,
+    val nameEn: String,
+)
+
 /**
- * Modular business-rule contract for future Vortex Account signup location → initial language mapping.
- *
- * Currently disabled for testing ([requireLocationOnSignup] = `false`).
- * When Vortex Account registration is enabled in production:
- *  1. Set [requireLocationOnSignup] = `true` so the user's country (ISO-3166 alpha-2) is mandatory at signup.
- *  2. Call [resolveInitialLanguageForCountry] to derive the initial UI language from that country,
- *     while always allowing manual override later in Settings (Spanish / English).
+ * Modular business-rule contract for location → regional genres & initial language mapping.
  */
 object VortexLocalePolicy {
-    /**
-     * Disabled during current testing phase.
-     * Flip to `true` in production when Vortex Account registration is launched.
-     */
-    const val requireLocationOnSignup: Boolean = false
+    /** Active in v1.7.0 so detected/selected country orders music genres and adapts initial language. */
+    const val requireLocationOnSignup: Boolean = true
+
+    val MANUAL_COUNTRY_OPTIONS: List<VortexCountryOption> =
+        listOf(
+            VortexCountryOption("CO", "Colombia", "Colombia"),
+            VortexCountryOption("ES", "España", "Spain"),
+            VortexCountryOption("AU", "Australia", "Australia"),
+            VortexCountryOption("US", "Estados Unidos", "United States"),
+            VortexCountryOption("MX", "México", "Mexico"),
+            VortexCountryOption("AR", "Argentina", "Argentina"),
+            VortexCountryOption("PE", "Perú", "Peru"),
+            VortexCountryOption("CL", "Chile", "Chile"),
+            VortexCountryOption("EC", "Ecuador", "Ecuador"),
+            VortexCountryOption("VE", "Venezuela", "Venezuela"),
+            VortexCountryOption("DO", "República Dominicana", "Dominican Republic"),
+            VortexCountryOption("PA", "Panamá", "Panama"),
+            VortexCountryOption("CR", "Costa Rica", "Costa Rica"),
+            VortexCountryOption("UY", "Uruguay", "Uruguay"),
+            VortexCountryOption("CA", "Canadá", "Canada"),
+            VortexCountryOption("GB", "Reino Unido", "United Kingdom"),
+            VortexCountryOption("NZ", "Nueva Zelanda", "New Zealand"),
+            VortexCountryOption("BR", "Brasil", "Brazil"),
+            VortexCountryOption("FR", "Francia", "France"),
+            VortexCountryOption("DE", "Alemania", "Germany"),
+            VortexCountryOption("IT", "Italia", "Italy"),
+            VortexCountryOption("PT", "Portugal", "Portugal"),
+        )
 
     private val SPANISH_COUNTRIES: Set<String> =
         setOf(

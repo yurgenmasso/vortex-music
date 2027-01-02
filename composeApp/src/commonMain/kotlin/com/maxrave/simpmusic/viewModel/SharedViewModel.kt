@@ -119,9 +119,13 @@ import com.maxrave.simpmusic.ui.component.agent.AGENT_PET_KEY
 import com.maxrave.simpmusic.ui.screen.home.modes.VORTEX_VIEW_MODE_KEY
 import com.maxrave.simpmusic.ui.screen.home.modes.VortexViewMode
 import com.maxrave.simpmusic.ui.screen.home.modes.toVortexViewMode
+import com.maxrave.simpmusic.ui.screen.onboarding.VORTEX_DETECTED_COUNTRY_KEY
 import com.maxrave.simpmusic.ui.screen.onboarding.VORTEX_FAVORITE_ARTISTS_KEY
 import com.maxrave.simpmusic.ui.screen.onboarding.VORTEX_FAVORITE_GENRES_KEY
+import com.maxrave.simpmusic.ui.screen.onboarding.VORTEX_LOCALE_INITIALIZED_KEY
+import com.maxrave.simpmusic.ui.screen.onboarding.VORTEX_LOCATION_PROMPTED_KEY
 import com.maxrave.simpmusic.ui.screen.onboarding.VORTEX_ONBOARDING_DONE_KEY
+import com.maxrave.simpmusic.ui.screen.onboarding.VortexLocalePolicy
 import com.maxrave.simpmusic.ui.theme.TEXT_SIZE_KEY
 import com.maxrave.simpmusic.ui.theme.TextSize
 import com.maxrave.simpmusic.ui.theme.VORTEX_THEME_KEY
@@ -2603,6 +2607,38 @@ class SharedViewModel(
     fun skipOnboarding() {
         viewModelScope.launch {
             dataStoreManager.putString(VORTEX_ONBOARDING_DONE_KEY, "true")
+        }
+    }
+
+    fun getDetectedCountryCode(): Flow<String?> =
+        dataStoreManager.getString(VORTEX_DETECTED_COUNTRY_KEY).map { raw ->
+            raw?.trim()?.uppercase()?.takeIf { it.length == 2 }
+        }
+
+    fun setDetectedCountryCode(
+        countryCode: String,
+        applyInitialLanguage: Boolean = false,
+    ) {
+        val normalized = countryCode.trim().uppercase()
+        if (normalized.length != 2) return
+        viewModelScope.launch {
+            dataStoreManager.putString(VORTEX_DETECTED_COUNTRY_KEY, normalized)
+            dataStoreManager.setLocation(normalized)
+            dataStoreManager.setChartKey(normalized)
+            if (applyInitialLanguage && dataStoreManager.getString(VORTEX_LOCALE_INITIALIZED_KEY).first() != "true") {
+                val lang = VortexLocalePolicy.resolveInitialLanguageForCountry(normalized)
+                dataStoreManager.putString(SELECTED_LANGUAGE, lang)
+                dataStoreManager.putString(VORTEX_LOCALE_INITIALIZED_KEY, "true")
+            }
+        }
+    }
+
+    fun getLocationPrompted(): Flow<Boolean?> =
+        dataStoreManager.getString(VORTEX_LOCATION_PROMPTED_KEY).map { it == "true" }
+
+    fun markLocationPrompted() {
+        viewModelScope.launch {
+            dataStoreManager.putString(VORTEX_LOCATION_PROMPTED_KEY, "true")
         }
     }
 

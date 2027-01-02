@@ -203,26 +203,14 @@ object VortexGenreCatalog {
 
     private val EUROPE_CODES =
         setOf("ES", "PT", "FR", "IT", "DE", "NL", "BE", "CH", "AT", "SE", "NO", "DK", "FI", "PL", "GR")
-    private val NORTH_AMERICA_ENGLISH_CODES =
+    private val NORTH_AMERICA_OCEANIA_WEST_CODES =
         setOf("US", "CA", "GB", "AU", "NZ", "IE")
 
     fun profileForRegion(regionCode: String?): VortexRegionProfile {
-        val code =
-            if (!VortexLocalePolicy.requireLocationOnSignup) {
-                // During current testing phase, prioritize Colombia -> Americas & Western expansion
-                // unless the user explicitly configured Spain or an English Western region.
-                val normalized = regionCode?.trim()?.uppercase().orEmpty()
-                when {
-                    normalized == "ES" -> return VortexRegionProfile.SPAIN_EUROPE
-                    normalized in NORTH_AMERICA_ENGLISH_CODES -> return VortexRegionProfile.NORTH_AMERICA_WEST
-                    else -> DEFAULT_TESTING_REGION_CODE
-                }
-            } else {
-                regionCode?.trim()?.uppercase().orEmpty()
-            }
+        val normalized = regionCode?.trim()?.uppercase().orEmpty().ifBlank { DEFAULT_TESTING_REGION_CODE }
         return when {
-            code in EUROPE_CODES -> VortexRegionProfile.SPAIN_EUROPE
-            code in NORTH_AMERICA_ENGLISH_CODES -> VortexRegionProfile.NORTH_AMERICA_WEST
+            normalized in EUROPE_CODES -> VortexRegionProfile.SPAIN_EUROPE
+            normalized in NORTH_AMERICA_OCEANIA_WEST_CODES -> VortexRegionProfile.NORTH_AMERICA_WEST
             else -> VortexRegionProfile.COLOMBIA_LATAM
         }
     }

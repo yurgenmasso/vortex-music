@@ -107,10 +107,10 @@ fun SettingItem(
                     strokeWidth = SettingDividerThickness.toPx(),
                 )
             }.then(
-                if (onClick != null && isEnable) {
-                    Modifier.clickable { onClick.invoke() }
-                } else {
-                    Modifier
+                when {
+                    onClick != null && isEnable -> Modifier.clickable { onClick.invoke() }
+                    switch != null && isEnable -> Modifier.clickable { switch.second.invoke(!switch.first) }
+                    else -> Modifier
                 },
             ).then(
                 if (!isEnable) {

@@ -59,6 +59,8 @@ import com.maxrave.simpmusic.expect.ui.DesktopMiniPlayerClearance
 import com.maxrave.simpmusic.expect.ui.VerticalScrollBar
 import com.maxrave.simpmusic.extension.mouseDragScroll
 import com.maxrave.simpmusic.getPlatform
+import com.maxrave.simpmusic.ui.component.VortexCoreEcosystemFooter
+import com.maxrave.simpmusic.ui.component.VortexGenreCard
 import com.maxrave.simpmusic.ui.component.rememberHolderPainter
 import com.maxrave.simpmusic.ui.icon.ArrowForwardIos
 import com.maxrave.simpmusic.ui.icon.DownloadForOffline
@@ -296,29 +298,15 @@ fun DeckHomeView(
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         row.forEach { genre ->
-                            Box(
-                                modifier =
-                                    Modifier
-                                        .weight(1f)
-                                        .height(54.dp)
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .background(MaterialTheme.colorScheme.surfaceContainer)
-                                        .border(
-                                            1.dp,
-                                            genre.accentColor.copy(alpha = 0.45f),
-                                            RoundedCornerShape(10.dp),
-                                        ).clickable { onOpenGenreFallback(genre.queryEs) }
-                                        .padding(horizontal = 14.dp),
-                                contentAlignment = Alignment.CenterStart,
-                            ) {
-                                Text(
-                                    text = stringResource(genre.labelRes),
-                                    style = typo().bodyMedium.copy(fontWeight = FontWeight.Medium),
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
+                            VortexGenreCard(
+                                genreId = genre.id,
+                                title = stringResource(genre.labelRes),
+                                accentColor = genre.accentColor,
+                                onClick = { onOpenGenreFallback(genre.queryEs) },
+                                modifier = Modifier.weight(1f),
+                                height = 66.dp,
+                                illustrationSize = 36.dp,
+                            )
                         }
                         repeat(genreCols - row.size) {
                             Spacer(Modifier.weight(1f))
@@ -370,6 +358,10 @@ fun DeckHomeView(
                         }
                     }
                 }
+            }
+
+            item(key = "deck_vortex_core_footer") {
+                VortexCoreEcosystemFooter()
             }
         }
 

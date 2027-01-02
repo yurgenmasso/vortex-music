@@ -34,6 +34,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.snapping.SnapLayoutInfoProvider
@@ -151,6 +152,7 @@ import com.maxrave.simpmusic.expect.ui.HorizontalScrollBar
 import com.maxrave.simpmusic.expect.ui.VerticalScrollBar
 import com.maxrave.simpmusic.expect.ui.layerBackdrop
 import com.maxrave.simpmusic.expect.ui.rememberBackdrop
+import com.maxrave.simpmusic.expect.ui.rememberVortexLocationController
 import com.maxrave.simpmusic.extension.angledGradientBackground
 import com.maxrave.simpmusic.extension.artworkScrimBrush
 import com.maxrave.simpmusic.extension.getScreenSizeInfo
@@ -176,6 +178,8 @@ import com.maxrave.simpmusic.ui.component.ItemArtistChart
 import com.maxrave.simpmusic.ui.component.LocalAppDialogOpen
 import com.maxrave.simpmusic.ui.component.LocalNowPlayingOpen
 import com.maxrave.simpmusic.ui.component.LocalUserStarted
+import com.maxrave.simpmusic.ui.component.VortexMoodGradientCard
+import com.maxrave.simpmusic.ui.component.vortexMoodStyleForParams
 import com.maxrave.simpmusic.ui.component.MoodMomentAndGenreHomeItem
 import com.maxrave.simpmusic.ui.component.NowPlayingBottomSheet
 import com.maxrave.simpmusic.ui.component.OfflineErrorState
@@ -252,6 +256,7 @@ import simpmusic.composeapp.generated.resources.Res
 import simpmusic.composeapp.generated.resources.all
 import simpmusic.composeapp.generated.resources.cancel
 import simpmusic.composeapp.generated.resources.chart
+import simpmusic.composeapp.generated.resources.circle_app_icon
 import simpmusic.composeapp.generated.resources.commute
 import simpmusic.composeapp.generated.resources.do_not_show_again
 import simpmusic.composeapp.generated.resources.energize
@@ -281,6 +286,8 @@ import simpmusic.composeapp.generated.resources.sleep
 import simpmusic.composeapp.generated.resources.top_artists
 import simpmusic.composeapp.generated.resources.vortex_account
 import simpmusic.composeapp.generated.resources.vortex_account_coming_soon
+import simpmusic.composeapp.generated.resources.vortex_location_activate_action
+import simpmusic.composeapp.generated.resources.vortex_location_banner_text
 import simpmusic.composeapp.generated.resources.warning
 import simpmusic.composeapp.generated.resources.what_is_best_choice_today
 import simpmusic.composeapp.generated.resources.workout
@@ -461,6 +468,13 @@ fun HomeScreen(
     var modeAtTop by remember { mutableStateOf(true) }
     val currentViewMode = LocalVortexViewMode.current
     val currentVortexTheme = LocalVortexTheme.current
+    val locationController =
+        rememberVortexLocationController { country ->
+            sharedViewModel.setDetectedCountryCode(country)
+        }
+    val showAndroidLocationBanner =
+        locationController.status.hasLocationHardware &&
+            (!locationController.status.permissionGranted || !locationController.status.locationServicesEnabled)
     var longClickTrack by remember { mutableStateOf<Track?>(null) }
     var showModeContentSheet by remember { mutableStateOf(false) }
     var showSoundStudioSheet by rememberSaveable { mutableStateOf(false) }
@@ -527,45 +541,17 @@ fun HomeScreen(
                     ) {
                         row.forEach { (labelRes, moodParam) ->
                             val isSelected = params == moodParam
-                            Surface(
-                                shape = RoundedCornerShape(14.dp),
-                                color =
-                                    if (isSelected) {
-                                        MaterialTheme.colorScheme.primaryContainer
-                                    } else {
-                                        MaterialTheme.colorScheme.surfaceContainerHigh
-                                    },
-                                modifier =
-                                    Modifier
-                                        .weight(1f)
-                                        .clip(RoundedCornerShape(14.dp))
-                                        .clickable {
-                                            moodExpanded = false
-                                            viewModel.setParams(moodParam)
-                                        },
-                            ) {
-                                Box(
-                                    modifier =
-                                        Modifier
-                                            .fillMaxWidth()
-                                            .padding(horizontal = 14.dp, vertical = 14.dp),
-                                    contentAlignment = Alignment.CenterStart,
-                                ) {
-                                    Text(
-                                        text = stringResource(labelRes),
-                                        style = typo().bodyMedium,
-                                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                                        color =
-                                            if (isSelected) {
-                                                MaterialTheme.colorScheme.onPrimaryContainer
-                                            } else {
-                                                MaterialTheme.colorScheme.onSurface
-                                            },
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
-                            }
+                            VortexMoodGradientCard(
+                                title = stringResource(labelRes),
+                                style = vortexMoodStyleForParams(moodParam),
+                                selected = isSelected,
+                                onClick = {
+                                    moodExpanded = false
+                                    viewModel.setParams(moodParam)
+                                },
+                                modifier = Modifier.weight(1f),
+                                height = 56.dp,
+                            )
                         }
                         repeat(moodCols - row.size) {
                             Spacer(modifier = Modifier.weight(1f))
@@ -1082,6 +1068,47 @@ fun HomeScreen(
                         Box(Modifier.padding(start = 8.dp, end = 16.dp)) { createActions() }
                     }
                 }
+                if (showAndroidLocationBanner) {
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.92f),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 4.dp),
+                    ) {
+                        Row(
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text(
+                                text = stringResource(Res.string.vortex_location_banner_text),
+                                style = typo().labelSmall,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                modifier = Modifier.weight(1f).padding(end = 8.dp),
+                            )
+                            TextButton(
+                                onClick = {
+                                    if (!locationController.status.permissionGranted) {
+                                        locationController.requestPermissionAndDetect()
+                                    } else {
+                                        locationController.openLocationSettings()
+                                    }
+                                },
+                            ) {
+                                Text(
+                                    text = stringResource(Res.string.vortex_location_activate_action),
+                                    style = typo().labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                        }
+                    }
+                }
             }
         }
     }
@@ -1264,17 +1291,12 @@ private fun AccountAvatar(
             modifier = avatarModifier,
         )
     } else {
-        Box(
-            modifier = avatarModifier.background(MaterialTheme.colorScheme.surfaceContainerHighest),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = SimpIcons.Person,
-                contentDescription = contentDescription,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(size * 0.6f),
-            )
-        }
+        Image(
+            painter = painterResource(Res.drawable.circle_app_icon),
+            contentDescription = contentDescription,
+            contentScale = ContentScale.Crop,
+            modifier = avatarModifier,
+        )
     }
 }
 

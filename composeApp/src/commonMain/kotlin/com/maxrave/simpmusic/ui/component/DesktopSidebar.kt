@@ -86,6 +86,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -138,10 +139,12 @@ import simpmusic.composeapp.generated.resources.Res
 import simpmusic.composeapp.generated.resources.album
 import simpmusic.composeapp.generated.resources.albums
 import simpmusic.composeapp.generated.resources.alphabetical
+import simpmusic.composeapp.generated.resources.app_name
 import simpmusic.composeapp.generated.resources.artist
 import simpmusic.composeapp.generated.resources.artists
 import simpmusic.composeapp.generated.resources.baseline_downloaded
 import simpmusic.composeapp.generated.resources.baseline_favorite_24
+import simpmusic.composeapp.generated.resources.circle_app_icon
 import simpmusic.composeapp.generated.resources.collapse_your_library
 import simpmusic.composeapp.generated.resources.downloaded
 import simpmusic.composeapp.generated.resources.expand_your_library
@@ -344,9 +347,38 @@ fun DesktopSidebar(
                 )
             }
             Column(
-                Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 2.dp),
+                Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 2.dp),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
+                // Permanent Vortex Music brand header at top of Desktop sidebar
+                Row(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(
+                                horizontal = if (collapsed) 0.dp else 16.dp,
+                                vertical = 6.dp,
+                            ),
+                    horizontalArrangement = if (collapsed) Arrangement.Center else Arrangement.Start,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Image(
+                        painter = painterResource(Res.drawable.circle_app_icon),
+                        contentDescription = stringResource(Res.string.app_name),
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.size(32.dp).clip(CircleShape),
+                    )
+                    if (!collapsed) {
+                        Spacer(Modifier.width(10.dp))
+                        Text(
+                            text = stringResource(Res.string.app_name),
+                            style = typo().titleSmall.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
                 navScreens.forEach { screen ->
                     SidebarNavRow(
                         backdrop = backdrop,

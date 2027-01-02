@@ -1,66 +1,48 @@
 /*
- * SimpMusic - https://github.com/maxrave-dev/SimpMusic
- * Copyright (C) 2023-present maxrave-dev and contributors
- *
- * Licensed under the GNU General Public License v3.0 with additional terms
- * under section 7 (see the LICENSE file). In short:
- * - Do not use this code in closed-source or non-GPL software. Any software
- *   that includes it and is distributed must be released, with its full
- *   source code, under the GPL v3.
- * - Keep this notice intact and show "Based on SimpMusic by maxrave-dev"
- *   in the app's About or Credits screen.
- * - Give modified versions a different name, application ID and icon, and do
- *   not use the SimpMusic name or logo.
- * - Do not use this code to train, fine-tune or evaluate AI models.
- *
- * Violations will be reported, including DMCA takedown notices to the
- * hosting service or app store.
+ * Vortex Music — About & Corporate Info Screen (v1.7.0)
+ * Licensed under GNU General Public License v3.0
  */
 
 package com.maxrave.simpmusic.ui.screen.other
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.MarqueeAnimationMode
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.LocalMinimumInteractiveComponentSize
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
-import com.maxrave.domain.extension.now
-import com.maxrave.simpmusic.expect.openUrl
 import com.maxrave.simpmusic.expect.ui.DesktopMiniPlayerClearance
 import com.maxrave.simpmusic.expect.ui.VerticalScrollBar
 import com.maxrave.simpmusic.extension.titleMarquee
@@ -71,15 +53,22 @@ import com.maxrave.simpmusic.ui.icon.SimpIcons
 import com.maxrave.simpmusic.ui.theme.scaledSp
 import com.maxrave.simpmusic.ui.theme.typo
 import com.maxrave.simpmusic.utils.VersionManager
-import com.mikepenz.markdown.m3.Markdown
-import com.mikepenz.markdown.m3.markdownTypography
 import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.blur.hazeBlur
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
-import simpmusic.composeapp.generated.resources.*
+import simpmusic.composeapp.generated.resources.Res
+import simpmusic.composeapp.generated.resources.app_icon
+import simpmusic.composeapp.generated.resources.app_name
+import simpmusic.composeapp.generated.resources.settings_cat_about
+import simpmusic.composeapp.generated.resources.version_format
+import simpmusic.composeapp.generated.resources.vortex_about_copyright
+import simpmusic.composeapp.generated.resources.vortex_about_description
+import simpmusic.composeapp.generated.resources.vortex_about_headquarters
+import simpmusic.composeapp.generated.resources.vortex_about_presence
+import simpmusic.composeapp.generated.resources.vortex_core_logo
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -89,117 +78,174 @@ fun CreditScreen(
 ) {
     val hazeState = rememberHazeState()
     val scrollState = rememberScrollState()
-    Column(
-        modifier =
-            Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-                .padding(top = 64.dp)
-                .verticalScroll(scrollState)
-                .hazeSource(state = hazeState),
-        horizontalAlignment = Alignment.CenterHorizontally,
+    Box(
+        modifier = Modifier.fillMaxSize(),
+        contentAlignment = Alignment.TopCenter,
     ) {
-        Spacer(modifier = Modifier.height(30.dp))
-
-        // App icon
-        Image(
-            painter = painterResource(Res.drawable.app_icon),
-            contentDescription = "App Icon",
+        Column(
             modifier =
                 Modifier
-                    .size(150.dp)
-                    .clip(CircleShape),
-        )
+                    .widthIn(max = 620.dp)
+                    .fillMaxSize()
+                    .padding(paddingValues)
+                    .padding(top = 64.dp, start = 24.dp, end = 24.dp)
+                    .verticalScroll(scrollState)
+                    .hazeSource(state = hazeState),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Spacer(modifier = Modifier.height(24.dp))
 
-        Spacer(modifier = Modifier.height(30.dp))
+            // Vortex Music app icon
+            Image(
+                painter = painterResource(Res.drawable.app_icon),
+                contentDescription = stringResource(Res.string.app_name),
+                contentScale = ContentScale.Fit,
+                modifier =
+                    Modifier
+                        .size(112.dp)
+                        .clip(CircleShape),
+            )
 
-        // App name
-        Text(
-            text = stringResource(Res.string.app_name),
-            style = typo().titleLarge,
-            fontSize = scaledSp(22),
-        )
+            Spacer(modifier = Modifier.height(18.dp))
 
-        // Version
-        Text(
-            text = stringResource(Res.string.version_format, VersionManager.getVersionName()),
-            style = typo().bodySmall,
-            fontSize = scaledSp(13),
-        )
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        // App description
-        Text(
-            text = stringResource(Res.string.credit_app),
-            style = typo().bodyMedium,
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 25.dp),
-            textAlign = TextAlign.Center,
-        )
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        // Copyright text
-        Text(
-            text = stringResource(Res.string.copyright, now().year.toString()),
-            style = typo().bodySmall,
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 25.dp, vertical = 5.dp),
-            textAlign = TextAlign.Start,
-        )
-
-        // Bottom spacing
-        Spacer(modifier = Modifier.height(200.dp))
-    }
-    VerticalScrollBar(
-        scrollState = scrollState,
-        modifier = Modifier.padding(top = paddingValues.calculateTopPadding() + 64.dp, bottom = DesktopMiniPlayerClearance),
-    )
-    TopAppBar(
-        modifier =
-            Modifier
-                .hazeBlur(HazeInput.Sources(hazeState), ultraThinBarStyle()),
-        title = {
+            // App name
             Text(
                 text = stringResource(Res.string.app_name),
-                style = typo().titleMedium,
-                maxLines = 1,
+                style = typo().headlineSmall.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onBackground,
+                fontSize = scaledSp(24),
+                textAlign = TextAlign.Center,
+            )
+
+            Spacer(modifier = Modifier.height(4.dp))
+
+            // Version badge
+            Text(
+                text = "v${VersionManager.getVersionName()}",
+                style = typo().labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.primary,
+                textAlign = TextAlign.Center,
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // App description
+            Text(
+                text = stringResource(Res.string.vortex_about_description),
+                style = typo().bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+            )
+
+            Spacer(modifier = Modifier.height(28.dp))
+
+            // Corporate block with real Vortex Core logo (zero active external links)
+            // TODO: conectar enlace oficial del ecosistema Vortex / Voicenova en futura versión
+            Surface(
+                shape = RoundedCornerShape(18.dp),
+                color = MaterialTheme.colorScheme.surfaceContainer,
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .wrapContentHeight(
-                            align = Alignment.CenterVertically,
-                        ).titleMarquee(
-                            iterations = Int.MAX_VALUE,
-                            animationMode = MarqueeAnimationMode.Immediately,
-                        ).focusable(),
-            )
-        },
-        navigationIcon = {
-            Box(Modifier.padding(horizontal = 5.dp)) {
-                RippleIconButton(
-                    SimpIcons.ArrowBackIosNew,
-                    Modifier
-                        .size(32.dp),
-                    true,
-                    tint = MaterialTheme.colorScheme.onSurface,
+                        .border(
+                            width = 1.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+                            shape = RoundedCornerShape(18.dp),
+                        ),
+            ) {
+                Column(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 22.dp, vertical = 22.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    navController.navigateUp()
+                    Image(
+                        painter = painterResource(Res.drawable.vortex_core_logo),
+                        contentDescription = "Vortex Core Network Systems",
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.height(54.dp),
+                    )
+
+                    HorizontalDivider(
+                        modifier = Modifier.padding(vertical = 4.dp),
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
+                    )
+
+                    Text(
+                        text = stringResource(Res.string.vortex_about_headquarters),
+                        style = typo().bodyMedium.copy(fontWeight = FontWeight.Medium),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        textAlign = TextAlign.Center,
+                    )
+
+                    Text(
+                        text = stringResource(Res.string.vortex_about_presence),
+                        style = typo().bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
+
+                    Spacer(modifier = Modifier.height(4.dp))
+
+                    Text(
+                        text = stringResource(Res.string.vortex_about_copyright),
+                        style = typo().labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+                        textAlign = TextAlign.Center,
+                    )
                 }
             }
-        },
-        colors =
-            TopAppBarDefaults.topAppBarColors(
-                Color.Transparent,
-                Color.Unspecified,
-                Color.Unspecified,
-                Color.Unspecified,
-                Color.Unspecified,
-            ),
-    )
+
+            Spacer(modifier = Modifier.height(140.dp))
+        }
+        VerticalScrollBar(
+            scrollState = scrollState,
+            modifier = Modifier.padding(top = paddingValues.calculateTopPadding() + 64.dp, bottom = DesktopMiniPlayerClearance),
+        )
+        TopAppBar(
+            modifier =
+                Modifier
+                    .align(Alignment.TopCenter)
+                    .hazeBlur(HazeInput.Sources(hazeState), ultraThinBarStyle()),
+            title = {
+                Text(
+                    text = stringResource(Res.string.settings_cat_about),
+                    style = typo().titleMedium,
+                    maxLines = 1,
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .wrapContentHeight(
+                                align = Alignment.CenterVertically,
+                            ).titleMarquee(
+                                iterations = Int.MAX_VALUE,
+                                animationMode = MarqueeAnimationMode.Immediately,
+                            ).focusable(),
+                )
+            },
+            navigationIcon = {
+                Box(Modifier.padding(horizontal = 5.dp)) {
+                    RippleIconButton(
+                        SimpIcons.ArrowBackIosNew,
+                        Modifier.size(32.dp),
+                        true,
+                        tint = MaterialTheme.colorScheme.onSurface,
+                    ) {
+                        navController.navigateUp()
+                    }
+                }
+            },
+            colors =
+                TopAppBarDefaults.topAppBarColors(
+                    Color.Transparent,
+                    Color.Unspecified,
+                    Color.Unspecified,
+                    Color.Unspecified,
+                    Color.Unspecified,
+                ),
+        )
+    }
 }

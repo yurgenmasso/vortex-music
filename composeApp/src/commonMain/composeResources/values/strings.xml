@@ -1880,7 +1880,7 @@ In Vortex Music, only playlist files in our own format can be imported.</string>
     <string name="sleep_timer_minutes_format">%1$d min</string>
     <string name="sleep_timer_active_format">Active · %1$d min left</string>
     <string name="sleep_timer_stop">Turn off timer</string>
-    <string name="vortex_footer_version">© %1$s Vortex Music v%2$s</string>
+    <string name="vortex_footer_version">© %1$s Vortex Core Network Systems · v%2$s</string>
     <string name="vortex_media_quality_sub">Streaming and download audio quality</string>
     <string name="vortex_about_licenses_sub">Open source licenses used in this app</string>
     <string name="normalize_volume_description">Keep volume consistent across songs</string>
@@ -1931,4 +1931,28 @@ In Vortex Music, only playlist files in our own format can be imported.</string>
     <string name="genre_gospel">Gospel</string>
     <string name="genre_bollywood">Bollywood</string>
     <string name="genre_vpop">V-Pop</string>
+    <string name="vortex_core_brand_tag">VORTEX CORE</string>
+    <string name="vortex_core_ecosystem_footer">Vortex Core Network Systems Ecosystem</string>
+    <string name="vortex_about_description">An application by Vortex Core Network Systems — Fast, clean, ad-free multiplatform music player.</string>
+    <string name="vortex_about_headquarters">Headquarters: Laramie, Wyoming, USA</string>
+    <string name="vortex_about_presence">Presence in: Australia · Colombia · Spain</string>
+    <string name="vortex_about_copyright">© 2027 Vortex Core Network Systems. All rights reserved.</string>
+    <string name="settings_cat_sound_studio_unified">Sound Studio &amp; Playback</string>
+    <string name="settings_cat_sound_studio_unified_sub">Equalizer, audio quality and playback</string>
+    <string name="settings_sound_eq_section">1. Equalizer &amp; Bass</string>
+    <string name="settings_sound_eq_open">10-band Equalizer Console</string>
+    <string name="settings_sound_eq_open_sub">Tune frequencies, presets and bass boost</string>
+    <string name="settings_sound_playback_section">2. Quality &amp; Playback</string>
+    <string name="sleep_timer_title">Sleep Timer</string>
+    <string name="sleep_timer_title_active">Sleep Timer — %1$d min</string>
+    <string name="onboarding_genres_subtitle_3">Choose 3 genres to build your initial profile (you can still listen to the full catalog)</string>
+    <string name="onboarding_artists_subtitle_3">Choose 3 artists to complete your initial profile (you can still listen to the full catalog)</string>
+    <string name="onboarding_counter_format">%1$d / %2$d</string>
+    <string name="vortex_location_dialog_title">Location for your music genres</string>
+    <string name="vortex_location_dialog_body">Vortex Music uses your approximate location to show the most popular genres in your country first and adjust the language automatically.</string>
+    <string name="vortex_location_activate_action">Enable location</string>
+    <string name="vortex_location_dialog_later">Later</string>
+    <string name="vortex_location_banner_text">Enable location to order music genres by your country.</string>
+    <string name="vortex_location_country_setting">Music country &amp; region</string>
+    <string name="vortex_location_not_active">Location not active</string>
 </resources>

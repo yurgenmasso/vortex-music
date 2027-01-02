@@ -105,6 +105,7 @@ import com.maxrave.simpmusic.expect.ui.LocalAppWindowHeight
 import com.maxrave.simpmusic.expect.ui.layerBackdrop
 import com.maxrave.simpmusic.expect.ui.LocalAppBackdrop
 import com.maxrave.simpmusic.expect.ui.rememberBackdrop
+import com.maxrave.simpmusic.expect.ui.rememberVortexLocationController
 import com.maxrave.simpmusic.extension.copy
 import com.maxrave.simpmusic.ui.component.AppBottomNavigationBar
 import com.maxrave.simpmusic.ui.component.AppNavigationRail
@@ -114,6 +115,7 @@ import com.maxrave.simpmusic.ui.component.LiquidGlassLook
 import com.maxrave.simpmusic.ui.component.LocalAppDialogOpen
 import com.maxrave.simpmusic.ui.component.LocalNowPlayingOpen
 import com.maxrave.simpmusic.ui.component.LocalUserStarted
+import com.maxrave.simpmusic.ui.component.VortexCoreWatermarkOverlay
 import com.maxrave.simpmusic.ui.component.agent.AgentOverPage
 import com.maxrave.simpmusic.ui.component.agent.AgentPet
 import com.maxrave.simpmusic.ui.component.agent.PetHome
@@ -193,6 +195,10 @@ import simpmusic.composeapp.generated.resources.this_link_is_not_supported
 import simpmusic.composeapp.generated.resources.unknown
 import simpmusic.composeapp.generated.resources.update_available
 import simpmusic.composeapp.generated.resources.update_message
+import simpmusic.composeapp.generated.resources.vortex_location_activate_action
+import simpmusic.composeapp.generated.resources.vortex_location_dialog_body
+import simpmusic.composeapp.generated.resources.vortex_location_dialog_later
+import simpmusic.composeapp.generated.resources.vortex_location_dialog_title
 import simpmusic.composeapp.generated.resources.yes
 import simpmusic.composeapp.generated.resources.youtube_session_expired_message
 import simpmusic.composeapp.generated.resources.youtube_session_expired_sign_in
@@ -217,6 +223,28 @@ fun App(
 
     val sleepTimerState by viewModel.sleepTimerState.collectAsStateWithLifecycle()
     val nowPlayingData by viewModel.nowPlayingState.collectAsStateWithLifecycle()
+    val controllerState by viewModel.controllerState.collectAsStateWithLifecycle()
+    val detectedCountryCode by viewModel.getDetectedCountryCode().collectAsStateWithLifecycle(initialValue = null)
+    val locationPrompted by viewModel.getLocationPrompted().collectAsStateWithLifecycle(initialValue = null)
+    val locationController =
+        rememberVortexLocationController { country ->
+            viewModel.setDetectedCountryCode(country, applyInitialLanguage = true)
+        }
+    var showLocationRationaleDialog by rememberSaveable { mutableStateOf(false) }
+
+    LaunchedEffect(locationPrompted, detectedCountryCode) {
+        val locStatus = locationController.status
+        if (locStatus.hasLocationHardware) {
+            if (locStatus.permissionGranted) {
+                locationController.refreshStatus()
+            } else if (locationPrompted == false) {
+                showLocationRationaleDialog = true
+            }
+        } else if (detectedCountryCode.isNullOrBlank()) {
+            // Desktop / PC without GPS: auto-detect via TimeZone & Locale
+            locationController.refreshStatus()
+        }
+    }
     val updateData by viewModel.updateResponse.collectAsStateWithLifecycle()
     val intent by viewModel.intent.collectAsStateWithLifecycle()
     val showNotificationPermissionDialog by viewModel.showNotificationPermissionDialog.collectAsStateWithLifecycle()
@@ -634,6 +662,7 @@ fun App(
         CompositionLocalProvider(LocalVortexViewMode provides vortexViewMode) {
         if (onboardingDone == false) {
             MusicTasteOnboardingScreen(
+                regionCode = detectedCountryCode,
                 onComplete = { genres, artists ->
                     viewModel.saveMusicPreferences(genres, artists)
                 },
@@ -1033,6 +1062,71 @@ fun App(
                             isShowNowPlaylistScreen = false
                         }
                     }
+                }
+
+                // Non-invasive, touch-transparent Vortex Core corporate watermark
+                // (4.5s on launch + 5s every ~2.75 min while music is playing)
+                Box(modifier = Modifier.fillMaxSize()) {
+                    VortexCoreWatermarkOverlay(
+                        isMusicPlaying = controllerState.isPlaying,
+                        showOnLaunch = true,
+                        modifier =
+                            Modifier
+                                .align(Alignment.BottomEnd)
+                                .padding(
+                                    end = 16.dp,
+                                    bottom =
+                                        if (isShowNowPlaylistScreen) {
+                                            24.dp
+                                        } else if (isDesktopShell) {
+                                            92.dp
+                                        } else {
+                                            innerPadding.calculateBottomPadding() + 72.dp
+                                        },
+                                ),
+                    )
+                }
+
+                if (showLocationRationaleDialog) {
+                    AlertDialog(
+                        onDismissRequest = {
+                            showLocationRationaleDialog = false
+                            viewModel.markLocationPrompted()
+                        },
+                        title = {
+                            Text(
+                                text = stringResource(Res.string.vortex_location_dialog_title),
+                                style = typo().titleSmall,
+                            )
+                        },
+                        text = {
+                            Text(
+                                text = stringResource(Res.string.vortex_location_dialog_body),
+                                style = typo().bodyMedium,
+                            )
+                        },
+                        confirmButton = {
+                            TextButton(
+                                onClick = {
+                                    showLocationRationaleDialog = false
+                                    viewModel.markLocationPrompted()
+                                    locationController.requestPermissionAndDetect()
+                                },
+                            ) {
+                                Text(text = stringResource(Res.string.vortex_location_activate_action))
+                            }
+                        },
+                        dismissButton = {
+                            TextButton(
+                                onClick = {
+                                    showLocationRationaleDialog = false
+                                    viewModel.markLocationPrompted()
+                                },
+                            ) {
+                                Text(text = stringResource(Res.string.vortex_location_dialog_later))
+                            }
+                        },
+                    )
                 }
 
                 if (showYouTubeSessionExpiredDialog) {

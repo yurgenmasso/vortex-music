@@ -335,6 +335,9 @@ compose.desktop {
                 menuGroup = "Vortex Music"
                 shortcut = true
                 perUserInstall = true
+                // Fixed static UUID v4 for Vortex Music so future Windows installers upgrade in-place
+                // without asking the user to uninstall or wiping app data.
+                upgradeUuid = "7e4c9a2b-8f51-4d3e-b6a0-3c91f28d4e7a"
                 packageVersion =
                     libs.versions.version.name
                         .get()

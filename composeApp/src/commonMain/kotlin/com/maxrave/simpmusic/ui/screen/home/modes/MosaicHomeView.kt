@@ -60,6 +60,8 @@ import com.maxrave.simpmusic.expect.ui.DesktopMiniPlayerClearance
 import com.maxrave.simpmusic.expect.ui.VerticalScrollBar
 import com.maxrave.simpmusic.getPlatform
 import com.maxrave.simpmusic.ui.component.HomeContentCard
+import com.maxrave.simpmusic.ui.component.VortexCoreEcosystemFooter
+import com.maxrave.simpmusic.ui.component.VortexGenreCard
 import com.maxrave.simpmusic.ui.component.rememberHolderPainter
 import com.maxrave.simpmusic.ui.icon.Category
 import com.maxrave.simpmusic.ui.icon.PlayArrow
@@ -251,11 +253,14 @@ fun MosaicHomeView(
                     key = { _, genre -> "mosaic_genre_${genre.id}" },
                 ) { _, genre ->
                     val label = stringResource(genre.labelRes)
-                    MosaicGenreTile(
+                    VortexGenreCard(
+                        genreId = genre.id,
                         title = label,
-                        artworkUrl = null,
-                        accentTint = genre.accentColor,
+                        accentColor = genre.accentColor,
                         onClick = { onOpenGenreFallback(genre.queryEs) },
+                        modifier = Modifier.fillMaxWidth(),
+                        height = 84.dp,
+                        illustrationSize = 46.dp,
                     )
                 }
             }
@@ -281,6 +286,13 @@ fun MosaicHomeView(
                         fillMaxWidth = true,
                     )
                 }
+            }
+
+            item(
+                key = "mosaic_vortex_core_footer",
+                span = { GridItemSpan(maxLineSpan) },
+            ) {
+                VortexCoreEcosystemFooter()
             }
         }
 

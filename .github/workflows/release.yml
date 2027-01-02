@@ -53,10 +53,10 @@ jobs:
 
       - name: Sign Universal Release APK
         env:
-          KEYSTORE_BASE64: ${{ secrets.BASE_64_SIGNING_KEY }}
-          KEYSTORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEYSTORE_BASE64: ${{ secrets.VORTEX_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.VORTEX_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.VORTEX_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.VORTEX_KEY_PASSWORD }}
         run: |
           mkdir -p dist-android
           RAW_APK=$(find androidApp/build/outputs/apk/release -name "*universal*.apk" | head -n 1)
@@ -69,12 +69,14 @@ jobs:
           ZIPALIGN="${BUILD_TOOLS}/zipalign"
           APKSIGNER="${BUILD_TOOLS}/apksigner"
 
-          if [ -n "$KEYSTORE_BASE64" ]; then
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
+            echo "Using permanent Vortex Music release keystore from GitHub Secrets."
             echo "$KEYSTORE_BASE64" | base64 -d > vortex-release.jks
             KS_PASS="$KEYSTORE_PASSWORD"
             K_ALIAS="$KEY_ALIAS"
             K_PASS="$KEY_PASSWORD"
           else
+            echo "WARNING: VORTEX_KEYSTORE_* secrets missing; falling back to temporary keystore."
             keytool -genkeypair -v \
               -keystore vortex-release.jks \
               -storepass vortexmusic \

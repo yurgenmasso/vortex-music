@@ -59,6 +59,8 @@ import com.maxrave.simpmusic.extension.mouseDragScroll
 import com.maxrave.simpmusic.getPlatform
 import com.maxrave.simpmusic.ui.component.HomeContentCard
 import com.maxrave.simpmusic.ui.component.HomeItem as HomeShelfItem
+import com.maxrave.simpmusic.ui.component.VortexCoreEcosystemFooter
+import com.maxrave.simpmusic.ui.component.VortexGenreCard
 import com.maxrave.simpmusic.ui.component.rememberHolderPainter
 import com.maxrave.simpmusic.ui.icon.PlayArrow
 import com.maxrave.simpmusic.ui.icon.SimpIcons
@@ -282,9 +284,14 @@ fun FlowHomeView(
                                 items = orderedGenres.take(24),
                                 key = { "flow_genre_${it.id}" },
                             ) { genre ->
-                                FlowGenrePill(
+                                VortexGenreCard(
+                                    genreId = genre.id,
                                     title = stringResource(genre.labelRes),
+                                    accentColor = genre.accentColor,
                                     onClick = { onOpenGenreFallback(genre.queryEs) },
+                                    modifier = Modifier.width(156.dp),
+                                    height = 74.dp,
+                                    illustrationSize = 40.dp,
                                 )
                             }
                         }
@@ -369,6 +376,10 @@ fun FlowHomeView(
                         )
                     }
                 }
+            }
+
+            item(key = "flow_vortex_core_footer") {
+                VortexCoreEcosystemFooter(modifier = Modifier.padding(horizontal = 16.dp))
             }
         }
 

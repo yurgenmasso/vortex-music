@@ -744,7 +744,7 @@ class SettingsViewModel(
         }
     }
 
-    private fun getAutoDownloadLikedSongs() {
+    fun getAutoDownloadLikedSongs() {
         viewModelScope.launch {
             dataStoreManager.autoDownloadLikedSongs.collect { enabled ->
                 _autoDownloadLikedSongs.value = enabled == DataStoreManager.TRUE
@@ -753,6 +753,7 @@ class SettingsViewModel(
     }
 
     fun setAutoDownloadLikedSongs(enabled: Boolean) {
+        _autoDownloadLikedSongs.value = enabled
         viewModelScope.launch {
             dataStoreManager.setAutoDownloadLikedSongs(enabled)
             // Switching it on also catches up on everything liked before now. Songs already
@@ -1124,7 +1125,16 @@ class SettingsViewModel(
     /** One real DNS question to [url], for the latency beside each Secure DNS choice. */
     suspend fun probeSecureDns(url: String): DohProbeResult = DohProbe.probe(url)
 
+    fun getOfflineOnly() {
+        viewModelScope.launch {
+            dataStoreManager.getString(NetworkPrefs.OFFLINE_ONLY).collect {
+                _offlineOnly.value = it == DataStoreManager.TRUE
+            }
+        }
+    }
+
     fun setOfflineOnly(enabled: Boolean) {
+        _offlineOnly.value = enabled
         viewModelScope.launch {
             dataStoreManager.putString(NetworkPrefs.OFFLINE_ONLY, if (enabled) DataStoreManager.TRUE else DataStoreManager.FALSE)
         }

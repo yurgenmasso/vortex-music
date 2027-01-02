@@ -69,6 +69,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -84,6 +85,7 @@ import com.maxrave.domain.manager.DataStoreManager.Values.TRUE
 import com.maxrave.simpmusic.expect.ui.DesktopMiniPlayerClearance
 import com.maxrave.simpmusic.expect.ui.PlatformBackHandler
 import com.maxrave.simpmusic.expect.ui.VerticalScrollBar
+import com.maxrave.simpmusic.expect.ui.rememberVortexLocationController
 import com.maxrave.simpmusic.extension.barBlurStyle
 import com.maxrave.simpmusic.extension.bytesToMB
 import com.maxrave.simpmusic.extension.titleMarquee
@@ -108,6 +110,7 @@ import com.maxrave.simpmusic.ui.navigation.destination.home.MediaQualityDestinat
 import com.maxrave.simpmusic.ui.screen.home.modes.LocalVortexViewMode
 import com.maxrave.simpmusic.ui.screen.home.modes.VortexViewModeSelector
 import com.maxrave.simpmusic.ui.screen.onboarding.MusicTasteOnboardingScreen
+import com.maxrave.simpmusic.ui.screen.onboarding.VortexLocalePolicy
 import com.maxrave.simpmusic.ui.screen.player.VortexEqualizerSheet
 import com.maxrave.simpmusic.ui.theme.VORTEX_THEME_TONE_DEFAULT
 import com.maxrave.simpmusic.ui.theme.VortexTheme
@@ -139,6 +142,8 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import simpmusic.composeapp.generated.resources.Res
+import simpmusic.composeapp.generated.resources.app_icon
+import simpmusic.composeapp.generated.resources.app_name
 import simpmusic.composeapp.generated.resources.auto_download_liked_songs
 import simpmusic.composeapp.generated.resources.auto_download_liked_songs_description
 import simpmusic.composeapp.generated.resources.cancel
@@ -149,7 +154,9 @@ import simpmusic.composeapp.generated.resources.clear_downloaded_cache
 import simpmusic.composeapp.generated.resources.clear_player_cache
 import simpmusic.composeapp.generated.resources.clear_thumbnail_cache
 import simpmusic.composeapp.generated.resources.downloaded_cache
+import simpmusic.composeapp.generated.resources.eq_enable
 import simpmusic.composeapp.generated.resources.kill_service_on_exit
+import simpmusic.composeapp.generated.resources.eq_enable
 import simpmusic.composeapp.generated.resources.kill_service_on_exit_description
 import simpmusic.composeapp.generated.resources.language
 import simpmusic.composeapp.generated.resources.media_quality
@@ -170,35 +177,46 @@ import simpmusic.composeapp.generated.resources.settings_cat_appearance
 import simpmusic.composeapp.generated.resources.settings_cat_appearance_sub
 import simpmusic.composeapp.generated.resources.settings_cat_language_taste
 import simpmusic.composeapp.generated.resources.settings_cat_language_taste_sub
-import simpmusic.composeapp.generated.resources.settings_cat_playback
-import simpmusic.composeapp.generated.resources.settings_cat_playback_sub
-import simpmusic.composeapp.generated.resources.settings_cat_sound_studio
-import simpmusic.composeapp.generated.resources.settings_cat_sound_studio_sub
+import simpmusic.composeapp.generated.resources.settings_cat_sound_studio_unified
+import simpmusic.composeapp.generated.resources.settings_cat_sound_studio_unified_sub
+import simpmusic.composeapp.generated.resources.settings_sound_eq_open
+import simpmusic.composeapp.generated.resources.settings_sound_eq_open_sub
+import simpmusic.composeapp.generated.resources.settings_sound_eq_section
+import simpmusic.composeapp.generated.resources.settings_sound_playback_section
 import simpmusic.composeapp.generated.resources.settings_cat_storage
 import simpmusic.composeapp.generated.resources.settings_cat_storage_sub
 import simpmusic.composeapp.generated.resources.skip_silent
 import simpmusic.composeapp.generated.resources.skip_silent_description
-import simpmusic.composeapp.generated.resources.sleep_timer
 import simpmusic.composeapp.generated.resources.sleep_timer_active_format
 import simpmusic.composeapp.generated.resources.sleep_timer_minutes_format
 import simpmusic.composeapp.generated.resources.sleep_timer_off
 import simpmusic.composeapp.generated.resources.sleep_timer_stop
+import simpmusic.composeapp.generated.resources.sleep_timer_title
+import simpmusic.composeapp.generated.resources.sleep_timer_title_active
 import simpmusic.composeapp.generated.resources.third_party_libraries
 import simpmusic.composeapp.generated.resources.thumbnail_cache
 import simpmusic.composeapp.generated.resources.unselect_all
 import simpmusic.composeapp.generated.resources.version
 import simpmusic.composeapp.generated.resources.version_format
+import simpmusic.composeapp.generated.resources.vortex_about_copyright
+import simpmusic.composeapp.generated.resources.vortex_about_description
+import simpmusic.composeapp.generated.resources.vortex_about_headquarters
 import simpmusic.composeapp.generated.resources.vortex_about_licenses_sub
+import simpmusic.composeapp.generated.resources.vortex_about_presence
 import simpmusic.composeapp.generated.resources.vortex_account
 import simpmusic.composeapp.generated.resources.vortex_account_coming_soon
+import simpmusic.composeapp.generated.resources.vortex_core_logo
 import simpmusic.composeapp.generated.resources.vortex_footer_version
+import simpmusic.composeapp.generated.resources.vortex_location_activate_action
+import simpmusic.composeapp.generated.resources.vortex_location_country_setting
+import simpmusic.composeapp.generated.resources.vortex_location_not_active
 import simpmusic.composeapp.generated.resources.vortex_media_quality_sub
 import simpmusic.composeapp.generated.resources.warning
 
 private enum class SettingsSection {
     HUB,
     APPEARANCE,
-    PLAYBACK,
+    SOUND_STUDIO,
     LANGUAGE_TASTE,
     STORAGE,
     ABOUT,
@@ -238,16 +256,25 @@ fun SettingScreen(
     val playerCache by viewModel.cacheSize.collectAsStateWithLifecycle()
     val downloadedCache by viewModel.downloadedCacheSize.collectAsStateWithLifecycle()
     val thumbnailCache by viewModel.thumbCacheSize.collectAsStateWithLifecycle()
+    val equalizerEnabled by viewModel.equalizerEnabled.collectAsStateWithLifecycle()
     val sleepTimerState by sharedViewModel.sleepTimerState.collectAsStateWithLifecycle()
     val savedFavoriteGenres by sharedViewModel.getFavoriteGenres().collectAsStateWithLifecycle(initialValue = emptyList())
     val savedFavoriteArtists by sharedViewModel.getFavoriteArtists().collectAsStateWithLifecycle(initialValue = emptyList())
+    val detectedCountryCode by sharedViewModel.getDetectedCountryCode().collectAsStateWithLifecycle(initialValue = null)
+    val locationController =
+        rememberVortexLocationController { country ->
+            sharedViewModel.setDetectedCountryCode(country)
+        }
 
     LaunchedEffect(Unit) {
         viewModel.getLanguage()
+        viewModel.getEqualizer()
         viewModel.getNormalizeVolume()
         viewModel.getSkipSilent()
         viewModel.getSavedPlaybackState()
         viewModel.getKillServiceOnExit()
+        viewModel.getOfflineOnly()
+        viewModel.getAutoDownloadLikedSongs()
         viewModel.getPlayerCacheSize()
         viewModel.getDownloadedCacheSize()
         viewModel.getThumbCacheSize(platformContext)
@@ -261,7 +288,7 @@ fun SettingScreen(
         when (activeSection) {
             SettingsSection.HUB -> stringResource(Res.string.settings)
             SettingsSection.APPEARANCE -> stringResource(Res.string.settings_cat_appearance)
-            SettingsSection.PLAYBACK -> stringResource(Res.string.settings_cat_playback)
+            SettingsSection.SOUND_STUDIO -> stringResource(Res.string.settings_cat_sound_studio_unified)
             SettingsSection.LANGUAGE_TASTE -> stringResource(Res.string.settings_cat_language_taste)
             SettingsSection.STORAGE -> stringResource(Res.string.settings_cat_storage)
             SettingsSection.ABOUT -> stringResource(Res.string.settings_cat_about)
@@ -318,17 +345,9 @@ fun SettingScreen(
                             item(key = "cat_sound_studio") {
                                 VortexSettingsCategoryCard(
                                     icon = SimpIcons.GraphicEq,
-                                    title = stringResource(Res.string.settings_cat_sound_studio),
-                                    subtitle = stringResource(Res.string.settings_cat_sound_studio_sub),
-                                    onClick = { showSoundStudio = true },
-                                )
-                            }
-                            item(key = "cat_playback") {
-                                VortexSettingsCategoryCard(
-                                    icon = SimpIcons.PlayCircle,
-                                    title = stringResource(Res.string.settings_cat_playback),
-                                    subtitle = stringResource(Res.string.settings_cat_playback_sub),
-                                    onClick = { activeSection = SettingsSection.PLAYBACK },
+                                    title = stringResource(Res.string.settings_cat_sound_studio_unified),
+                                    subtitle = stringResource(Res.string.settings_cat_sound_studio_unified_sub),
+                                    onClick = { activeSection = SettingsSection.SOUND_STUDIO },
                                 )
                             }
                             item(key = "cat_language_taste") {
@@ -408,9 +427,23 @@ fun SettingScreen(
                             }
                         }
 
-                        SettingsSection.PLAYBACK -> {
+                        SettingsSection.SOUND_STUDIO -> {
+                            item(key = "sound_eq_group") {
+                                SettingGroup(title = stringResource(Res.string.settings_sound_eq_section)) {
+                                    SettingItem(
+                                        title = stringResource(Res.string.eq_enable),
+                                        subtitle = stringResource(Res.string.settings_sound_eq_open_sub),
+                                        switch = equalizerEnabled to { viewModel.setEqualizerEnabled(it) },
+                                    )
+                                    SettingItem(
+                                        title = stringResource(Res.string.settings_sound_eq_open),
+                                        subtitle = stringResource(Res.string.settings_sound_eq_open_sub),
+                                        onClick = { showSoundStudio = true },
+                                    )
+                                }
+                            }
                             item(key = "playback_group") {
-                                SettingGroup(title = stringResource(Res.string.settings_cat_playback)) {
+                                SettingGroup(title = stringResource(Res.string.settings_sound_playback_section)) {
                                     SettingItem(
                                         title = stringResource(Res.string.media_quality),
                                         subtitle = stringResource(Res.string.vortex_media_quality_sub),
@@ -436,6 +469,12 @@ fun SettingScreen(
                                         subtitle = stringResource(Res.string.kill_service_on_exit_description),
                                         switch = (killServiceOnExit == TRUE) to { viewModel.setKillServiceOnExit(it) },
                                     )
+                                    val timerTitle =
+                                        if (sleepTimerState.timeRemaining > 0) {
+                                            stringResource(Res.string.sleep_timer_title_active, sleepTimerState.timeRemaining)
+                                        } else {
+                                            stringResource(Res.string.sleep_timer_title)
+                                        }
                                     val timerSubtitle =
                                         if (sleepTimerState.timeRemaining > 0) {
                                             stringResource(Res.string.sleep_timer_active_format, sleepTimerState.timeRemaining)
@@ -443,7 +482,7 @@ fun SettingScreen(
                                             stringResource(Res.string.sleep_timer_off)
                                         }
                                     SettingItem(
-                                        title = stringResource(Res.string.sleep_timer),
+                                        title = timerTitle,
                                         subtitle = timerSubtitle,
                                         onClick = { showSleepTimerDialog = true },
                                     )
@@ -507,6 +546,58 @@ fun SettingScreen(
                                         title = stringResource(Res.string.music_preferences_title),
                                         subtitle = stringResource(Res.string.music_preferences_subtitle),
                                         onClick = { showMusicPreferencesDialog = true },
+                                    )
+                                    val isSpanishUi = (language ?: "es-ES").startsWith("es", ignoreCase = true)
+                                    val currentCountryLabel =
+                                        VortexLocalePolicy.MANUAL_COUNTRY_OPTIONS
+                                            .firstOrNull { it.code.equals(detectedCountryCode, ignoreCase = true) }
+                                            ?.let { if (isSpanishUi) it.nameEs else it.nameEn }
+                                            ?: detectedCountryCode
+                                            ?: stringResource(Res.string.vortex_location_not_active)
+                                    SettingItem(
+                                        title = stringResource(Res.string.vortex_location_country_setting),
+                                        subtitle =
+                                            if (locationController.status.hasLocationHardware && !locationController.status.permissionGranted) {
+                                                stringResource(Res.string.vortex_location_activate_action)
+                                            } else {
+                                                currentCountryLabel
+                                            },
+                                        onClick = {
+                                            if (locationController.status.hasLocationHardware) {
+                                                if (!locationController.status.permissionGranted) {
+                                                    locationController.requestPermissionAndDetect()
+                                                } else if (!locationController.status.locationServicesEnabled) {
+                                                    locationController.openLocationSettings()
+                                                } else {
+                                                    locationController.refreshStatus()
+                                                }
+                                            } else {
+                                                // Desktop / PC without GPS: allow manual country selection
+                                                val options = VortexLocalePolicy.MANUAL_COUNTRY_OPTIONS
+                                                viewModel.setAlertData(
+                                                    SettingAlertState(
+                                                        title = runBlocking { getString(Res.string.vortex_location_country_setting) },
+                                                        selectOne =
+                                                            SettingAlertState.SelectData(
+                                                                listSelect =
+                                                                    options.map { opt ->
+                                                                        val label = if (isSpanishUi) opt.nameEs else opt.nameEn
+                                                                        (opt.code.equals(detectedCountryCode, ignoreCase = true)) to "$label (${opt.code})"
+                                                                    },
+                                                            ),
+                                                        confirm =
+                                                            runBlocking { getString(Res.string.change) } to { state ->
+                                                                val selected = state.selectOne?.getSelected().orEmpty()
+                                                                val code = selected.substringAfterLast("(").substringBefore(")").trim()
+                                                                if (code.length == 2) {
+                                                                    sharedViewModel.setDetectedCountryCode(code)
+                                                                }
+                                                            },
+                                                        dismiss = runBlocking { getString(Res.string.cancel) },
+                                                    ),
+                                                )
+                                            }
+                                        },
                                     )
                                 }
                             }
@@ -581,6 +672,74 @@ fun SettingScreen(
                         }
 
                         SettingsSection.ABOUT -> {
+                            item(key = "about_corporate_card") {
+                                // TODO: conectar enlace oficial del ecosistema Vortex / Voicenova en futura versión
+                                Surface(
+                                    shape = RoundedCornerShape(18.dp),
+                                    color = MaterialTheme.colorScheme.surfaceContainer,
+                                    modifier =
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .border(
+                                                width = 1.dp,
+                                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+                                                shape = RoundedCornerShape(18.dp),
+                                            ),
+                                ) {
+                                    Column(
+                                        modifier =
+                                            Modifier
+                                                .fillMaxWidth()
+                                                .padding(horizontal = 20.dp, vertical = 20.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                                    ) {
+                                        Image(
+                                            painter = painterResource(Res.drawable.app_icon),
+                                            contentDescription = stringResource(Res.string.app_name),
+                                            contentScale = ContentScale.Fit,
+                                            modifier = Modifier.size(72.dp).clip(CircleShape),
+                                        )
+                                        Text(
+                                            text = "${stringResource(Res.string.app_name)}  v${VersionManager.getVersionName()}",
+                                            style = typo().titleMedium.copy(fontWeight = FontWeight.Bold),
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            textAlign = TextAlign.Center,
+                                        )
+                                        Text(
+                                            text = stringResource(Res.string.vortex_about_description),
+                                            style = typo().bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            textAlign = TextAlign.Center,
+                                        )
+                                        Spacer(modifier = Modifier.height(6.dp))
+                                        Image(
+                                            painter = painterResource(Res.drawable.vortex_core_logo),
+                                            contentDescription = "Vortex Core Network Systems",
+                                            contentScale = ContentScale.Fit,
+                                            modifier = Modifier.height(44.dp),
+                                        )
+                                        Text(
+                                            text = stringResource(Res.string.vortex_about_headquarters),
+                                            style = typo().bodySmall.copy(fontWeight = FontWeight.Medium),
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            textAlign = TextAlign.Center,
+                                        )
+                                        Text(
+                                            text = stringResource(Res.string.vortex_about_presence),
+                                            style = typo().labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            textAlign = TextAlign.Center,
+                                        )
+                                        Text(
+                                            text = stringResource(Res.string.vortex_about_copyright),
+                                            style = typo().labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+                                            textAlign = TextAlign.Center,
+                                        )
+                                    }
+                                }
+                            }
                             item(key = "about_group") {
                                 SettingGroup(title = stringResource(Res.string.settings_cat_about)) {
                                     SettingItem(
@@ -653,6 +812,7 @@ fun SettingScreen(
             MusicTasteOnboardingScreen(
                 initialGenres = savedFavoriteGenres.toSet(),
                 initialArtists = savedFavoriteArtists.toSet(),
+                regionCode = detectedCountryCode,
                 onComplete = { genres, artists ->
                     sharedViewModel.saveMusicPreferences(genres, artists)
                     showMusicPreferencesDialog = false
@@ -668,7 +828,7 @@ fun SettingScreen(
             onDismissRequest = { showSleepTimerDialog = false },
             title = {
                 Text(
-                    text = stringResource(Res.string.sleep_timer),
+                    text = stringResource(Res.string.sleep_timer_title),
                     style = typo().titleSmall,
                 )
             },
